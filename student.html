@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MathMind AI</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+body { background: linear-gradient(135deg, #fff8df, #ffe082, #fff4c2); color: #333; direction: rtl; text-align: right; min-height: 100vh; }
+body.locked { overflow: hidden; }
+
+.student-access-gate {
+    position: fixed; inset: 0; z-index: 5000;
+    background: linear-gradient(135deg, #fff8df, #ffe082, #fff4c2);
+    display: flex; align-items: center; justify-content: center; padding: 25px;
+}
+.student-access-gate.hidden { display: none !important; }
+.access-card {
+    width: 100%; max-width: 480px; background: white; border-radius: 28px;
+    padding: 35px 28px; text-align: center; box-shadow: 0 15px 45px rgba(0,0,0,.18); border-top: 7px solid #b71c1c;
+}
+.access-logo { font-size: 55px; margin-bottom: 10px; }
+.access-card h1 { color: #b71c1c; margin-bottom: 10px; }
+.access-card p { color: #666; line-height: 1.8; margin-bottom: 20px; font-size: 15px; }
+.form-step { text-align: right; margin-bottom: 15px; }
+.form-step label { display: block; margin-bottom: 6px; font-weight: bold; color: #333; font-size: 14px; }
+.input { width: 100%; padding: 12px 15px; border: 2px solid #ddd; border-radius: 12px; font-size: 15px; outline: none; transition: .2s; background: #fff; }
+.input:focus { border-color: #b71c1c; }
+.btn { padding: 11px 18px; border: none; border-radius: 14px; font-size: 15px; font-weight: bold; cursor: pointer; transition: .2s; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-primary { background: #b71c1c; color: white; }
+.btn-primary:hover { background: #961515; }
+.btn-yellow { background: #f0c419; color: #333; }
+.btn-yellow:hover { background: #dcb00f; }
+.btn-green { background: #2e7d32; color: white; }
+.btn-green:hover { background: #1b5e20; }
+.btn-ref { background: #1565c0; color: white; }
+.btn-ref:hover { background: #0d47a1; }
+.btn-step { background: #ef6c00; color: white; }
+.btn-step:hover { background: #e65100; }
+.btn-light { background: #eee; color: #333; }
+.btn-light:hover { background: #ddd; }
+.full-btn { width: 100%; }
+.access-error { color: #b71c1c; background: #ffebee; padding: 12px; border-radius: 12px; margin-top: 15px; display: none; font-weight: bold; font-size: 13px; }
+
+.menu-button {
+    position: fixed; top: 22px; right: 22px; z-index: 1000; width: 52px; height: 52px; border: none; border-radius: 16px; background: #b71c1c; color: white; font-size: 25px; cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,.18);
+}
+.side-menu {
+    position: fixed; top: 0; right: -330px; width: 310px; max-width: 85vw; height: 100vh; background: white; z-index: 999; padding: 90px 22px 25px; box-shadow: -10px 0 30px rgba(0,0,0,.15); transition: .3s; overflow-y: auto;
+}
+.side-menu.open { right: 0; }
+.menu-title { font-size: 22px; font-weight: bold; color: #b71c1c; margin-bottom: 25px; }
+.menu-item {
+    width: 100%; border: none; background: #fff8df; border-right: 5px solid #d32f2f; padding: 18px; border-radius: 16px; margin-bottom: 14px; text-align: right; font-size: 17px; font-weight: bold; cursor: pointer; transition: .2s;
+}
+.menu-item:hover { transform: translateX(-3px); background: #fff1b8; }
+.menu-close { width: 100%; margin-top: 15px; }
+.menu-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 998; display: none; }
+.menu-overlay.show { display: block; }
+
+.container { max-width: 1250px; margin: 0 auto; padding: 25px; }
+.header { background: white; border-radius: 20px; padding: 20px 25px; box-shadow: 0 5px 20px rgba(0,0,0,.06); margin-bottom: 25px; }
+.header-box { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 15px; }
+.logo { display: flex; align-items: center; gap: 15px; }
+.logo-icon { font-size: 40px; }
+.logo-text strong { display: block; font-size: 20px; color: #b71c1c; }
+.logo-text span { font-size: 14px; color: #666; }
+.header-badge { background: #fff8df; border: 2px solid #f0c419; padding: 8px 16px; border-radius: 12px; font-weight: bold; color: #7a5600; }
+
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; width: 100%; }
+.card { background: white; border-radius: 22px; padding: 25px; box-shadow: 0 8px 25px rgba(0,0,0,.06); cursor: pointer; transition: .2s; border-top: 5px solid #b71c1c; display: flex; flex-direction: column; justify-content: space-between; min-height: 190px; }
+.card:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,.1); }
+.card-icon { font-size: 36px; margin-bottom: 12px; }
+.card h3 { color: #b71c1c; font-size: 19px; margin-bottom: 8px; }
+.card p { color: #666; font-size: 14px; line-height: 1.6; margin-bottom: 15px; }
+
+.app-view { display: none; }
+.app-view.show { display: block; }
+
+.selected-grade-display-box {
+    background: linear-gradient(135deg, #fff8df, #ffffff);
+    border: 3px solid #f0c419; border-radius: 20px; padding: 18px 24px; text-align: center; margin-bottom: 20px; box-shadow: 0 6px 20px rgba(240, 196, 25, 0.2);
+}
+.selected-grade-display-box h2, .selected-grade-display-box h3 { color: #b71c1c; font-weight: 800; margin: 0; }
+
+.lesson-ref-bar {
+    background: #ffffff; border: 2px solid #bbdefb; border-radius: 18px;
+    padding: 14px 20px; margin-bottom: 22px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    box-shadow: 0 5px 16px rgba(21, 101, 192, 0.06);
+}
+
+.content-box { background: white; border-radius: 22px; padding: 25px; box-shadow: 0 8px 25px rgba(0,0,0,.06); margin-bottom: 25px; }
+.question-number { font-weight: bold; color: #b71c1c; margin-bottom: 10px; font-size: 17px; }
+#questionText { text-align: right; font-size: 19px; line-height: 1.8; margin-bottom: 16px; color: #222; }
+
+.word-toolbar {
+    display: flex; flex-wrap: wrap; gap: 6px; background: #f8f9fa; border: 1px solid #ddd;
+    border-bottom: none; border-radius: 12px 12px 0 0; padding: 8px 10px;
+}
+.word-btn {
+    border: 1px solid #ccc; background: #fff; color: #333; padding: 5px 10px;
+    border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer;
+}
+.word-btn:hover { background: #fff8df; border-color: #f0c419; }
+.word-editor {
+    min-height: 165px; max-height: 300px; overflow-y: auto; background: #fff;
+    border: 2px solid #ddd; border-radius: 0 0 12px 12px; padding: 14px; font-size: 16px; line-height: 1.85; outline: none;
+}
+.word-editor:focus { border-color: #b71c1c; }
+
+.problem-box {
+    margin-top: 15px; padding: 16px; background: #fff8e1; border: 2px solid #ffb300;
+    border-radius: 16px; display: none;
+}
+.problem-box h4 { color: #b71c1c; margin-bottom: 8px; font-size: 15px; }
+
+.extra-questions-box {
+    margin-top: 18px; padding: 18px; background: #e8f5e9; border: 2px solid #2e7d32;
+    border-radius: 18px; display: none;
+}
+.extra-questions-box h4 { color: #1b5e20; margin-bottom: 12px; font-size: 16px; }
+.extra-q-card {
+    background: #ffffff; border: 1.5px solid #a5d6a7; border-radius: 14px;
+    padding: 14px; margin-bottom: 12px; font-size: 14px; line-height: 1.75;
+}
+.extra-q-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.extra-q-input { flex: 1; min-width: 180px; padding: 9px 12px; border: 1.5px solid #ccc; border-radius: 10px; font-size: 14px; }
+.extra-q-status { margin-top: 8px; font-size: 13px; font-weight: bold; }
+
+.feedback-banner {
+    margin-top: 15px; padding: 15px 18px; border-radius: 14px; font-size: 15px; line-height: 1.9; display: none;
+}
+.feedback-success { background: #e8f5e9; border: 1.5px solid #4caf50; color: #1b5e20; }
+.feedback-retry { background: #ffebee; border: 1.5px solid #ef5350; color: #b71c1c; }
+.feedback-step { background: #fff3e0; border: 1.5px solid #fb8c00; color: #e65100; }
+
+.progress-wrap { margin-top: 20px; }
+.progress-bar { height: 12px; background: #eee; border-radius: 20px; overflow: hidden; }
+.progress-fill { height: 100%; width: 0%; background: #d32f2f; transition: .3s; }
+.hint-box { margin-top: 15px; padding: 15px; background: #fff4c2; border-right: 5px solid #d32f2f; border-radius: 12px; line-height: 1.8; font-size: 15px; text-align: right; display: none; }
+.hint-step-item { background: #fffdf5; border: 1px solid #ffe082; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+
+.training-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px; }
+.ai-chat-box { background: white; border-radius: 22px; padding: 20px; box-shadow: 0 8px 25px rgba(0,0,0,.08); }
+.ai-chat-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+.ai-lesson-tag { background: #fff8df; border: 1.5px solid #f0c419; color: #8d6e63; padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: bold; }
+.chat-messages { height: 340px; overflow-y: auto; padding: 16px; margin-bottom: 12px; background: #fff9e8; border-radius: 18px; }
+.message { padding: 12px 16px; border-radius: 16px; margin-bottom: 12px; max-width: 88%; line-height: 1.8; white-space: pre-wrap; }
+.message.student { background: #ffe082; margin-right: auto; }
+.message.ai { background: #f1f1f1; margin-left: auto; }
+.message img { max-width: 100%; max-height: 190px; border-radius: 10px; display: block; margin-bottom: 8px; }
+.chat-input-row { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+.chat-input { flex: 1; min-width: 180px; min-height: 56px; resize: none; }
+
+.teacher-chat-section {
+    background: white; border-radius: 22px; padding: 22px;
+    box-shadow: 0 8px 25px rgba(0,0,0,.07); margin-top: 25px; border-top: 5px solid #2e7d32;
+}
+.wa-chat-box {
+    background: #efeae2; border-radius: 18px; padding: 16px;
+    height: 260px; overflow-y: auto; margin: 14px 0; border: 1px solid #ddd;
+}
+.wa-msg {
+    max-width: 82%; padding: 10px 14px; border-radius: 14px;
+    margin-bottom: 10px; line-height: 1.7; font-size: 14px;
+}
+.wa-msg.me { background: #d9fdd3; margin-right: auto; }
+.wa-msg.teacher { background: #ffffff; margin-left: auto; }
+.wa-meta { font-size: 11px; color: #667781; margin-top: 4px; }
+
+.footer { text-align: center; padding: 20px; color: #777; font-size: 14px; }
+.hidden { display: none !important; }
+
+@media(max-width: 900px) { .training-grid { grid-template-columns: 1fr; } }
+@media(max-width: 800px) { .cards { grid-template-columns: 1fr; } }
+@media(max-width: 600px) { .chat-input-row { flex-direction: column; } .chat-messages { height: 270px; } }
+</style>
+</head>
+<body class="locked">
+
+<!-- بوابة التسجيل والدخول -->
+<div id="studentAccessGate" class="student-access-gate">
+    <div class="access-card">
+        <div class="access-logo">📐</div>
+        <h1>MathMind AI</h1>
+        <p>الصف الرابع الأساسي • مادة الرياضيات • الوحدة الأولى: الأعداد وجمعها وطرحها</p>
+
+        <div class="form-step">
+            <label>المدرسة</label>
+            <select id="regSchool" class="input">
+                <option value="">-- اختر المدرسة --</option>
+                <option value="مدرسة الأمل الأساسية المختلطة">مدرسة الأمل الأساسية المختلطة</option>
+                <option value="مدرسة التفوق النموذجية">مدرسة التفوق النموذجية</option>
+                <option value="مدرسة الملك عبد الله الثاني للتميز">مدرسة الملك عبد الله الثاني للتميز</option>
+            </select>
+        </div>
+
+        <div class="form-step">
+            <label>الصف والوحدة</label>
+            <input type="text" class="input" value="الصف الرابع الأساسي • الوحدة 1: الأعداد وجمعها وطرحها" disabled style="background:#f8f9fa; font-weight:bold; color:#b71c1c;">
+        </div>
+
+        <div class="form-step">
+            <label>الشعبة</label>
+            <select id="regSection" class="input">
+                <option value="">-- اختر الشعبة --</option>
+                <option value="أ">الشعبة أ</option>
+                <option value="ب">الشعبة ب</option>
+                <option value="ج">الشعبة ج</option>
+            </select>
+        </div>
+
+        <div class="form-step">
+            <label>اسم الطالب الثلاثي</label>
+            <input id="regName" class="input" type="text" placeholder="اكتب اسمك الثلاثي">
+        </div>
+
+        <button class="btn btn-primary full-btn" style="margin-top:10px;" onclick="registerNewStudent()">دخول</button>
+        <div id="accessError" class="access-error">يرجى إكمال إدخال المدرسة والشعبة واسم الطالب.</div>
+    </div>
+</div>
+
+<!-- القائمة الجانبية -->
+<button class="menu-button" onclick="toggleMenu()" aria-label="القائمة">☰</button>
+<div id="menuOverlay" class="menu-overlay" onclick="closeMenu()"></div>
+<aside id="sideMenu" class="side-menu">
+    <div class="menu-title">MathMind AI</div>
+    <button class="menu-item" onclick="goToLessonsHome()">دروس الوحدة الأولى</button>
+    <button class="menu-item" style="background:#ffebee; border-right-color:#b71c1c; color:#b71c1c;" onclick="logoutStudent()">تسجيل خروج</button>
+    <button class="btn btn-light full-btn menu-close" onclick="closeMenu()">إغلاق</button>
+</aside>
+
+<div class="container">
+    <header class="header">
+        <div class="header-box">
+            <div class="logo">
+                <div class="logo-icon">📐</div>
+                <div class="logo-text">
+                    <strong>MathMind AI</strong>
+                    <span>الصف الرابع الأساسي • الرياضيات • الوحدة الأولى</span>
+                </div>
+            </div>
+            <div class="header-badge" id="studentBadgeName">الطالب</div>
+        </div>
+    </header>
+
+    <div class="selected-grade-display-box">
+        <h2 id="heroSelectedGradeTitle">الصف الرابع الأساسي • الوحدة 1: الأعداد وجمعها وطرحها</h2>
+    </div>
+
+    <!-- عرض جميع دروس الوحدة الأولى -->
+    <section id="lessonsView" class="section app-view show">
+        <div class="content-box" style="text-align:center; margin-bottom:20px;">
+            <h2 style="color:#b71c1c; margin-bottom:8px;">الوحدة الأولى: الأعداد وجمعها وطرحها</h2>
+            <p style="color:#666;">اختر الدرس لبدء التدريب</p>
+        </div>
+        <div id="lessonsContainer" class="cards"></div>
+    </section>
+
+    <!-- التدريب التفاعلي + المساعد الذكي + تواصل المعلم -->
+    <section id="trainingAiView" class="section app-view">
+        <div style="margin-bottom: 15px;">
+            <button class="btn btn-light" onclick="goBackToLessons()">الرجوع إلى الدروس</button>
+        </div>
+
+        <div class="selected-grade-display-box" style="background:#fff9e8; border-color:#d32f2f;">
+            <h3 id="currentLessonPathTitle" style="color:#b71c1c; font-size:18px;">الوحدة الأولى ⬅ الدرس</h3>
+        </div>
+
+        <div class="lesson-ref-bar">
+            <div>
+                <strong style="color:#1565c0; font-size:15px;">شرح الدرس المعتمد</strong>
+                <p id="lessonRefDescription" style="color:#666; font-size:13px; margin-top:3px;"></p>
+            </div>
+            <a id="lessonRefLink" href="https://darsak.gov.jo/" target="_blank" rel="noopener noreferrer" class="btn btn-ref">
+                فتح الشرح
+            </a>
+        </div>
+
+        <div class="training-grid">
+            <div class="content-box">
+                <div id="questionNumber" class="question-number"></div>
+                <h3 id="questionText"></h3>
+
+                <div class="word-toolbar">
+                    <button type="button" class="word-btn" onclick="formatSolutionText('bold')"><b>عريض</b></button>
+                    <button type="button" class="word-btn" onclick="formatSolutionText('underline')"><u>تسطير</u></button>
+                    <button type="button" class="word-btn" onclick="insertSymbolInSolution('>')">رمز &gt;</button>
+                    <button type="button" class="word-btn" onclick="insertSymbolInSolution('<')">رمز &lt;</button>
+                    <button type="button" class="word-btn" onclick="insertSymbolInSolution('=')">رمز =</button>
+                    <button type="button" class="word-btn" onclick="insertSymbolInSolution('+')">رمز +</button>
+                    <button type="button" class="word-btn" onclick="insertSymbolInSolution('-')">رمز -</button>
+                </div>
+                <div id="solutionEditor" class="word-editor" contenteditable="true" oninput="handleEditorInput()"></div>
+
+                <div style="margin-top:15px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" class="btn btn-step" onclick="checkStepProgress()">التحقق من الخطوة</button>
+                    <button id="submitSolutionBtn" type="button" class="btn btn-primary" onclick="evaluateSolutionBySteps()">إرسال الحل</button>
+                    <button type="button" class="btn btn-green" onclick="triggerSolutionPhotoCapture()">إرسال صورة</button>
+                    <input id="solutionPhotoInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleSolutionPhotoCaptured(event)">
+                    <button id="hintBtn" type="button" class="btn btn-yellow" onclick="showNextBookHint()">تلميح</button>
+                    <button type="button" class="btn btn-light" onclick="moveToAnotherQuestion()">سؤال آخر</button>
+                </div>
+
+                <div id="feedbackBanner" class="feedback-banner"></div>
+
+                <div id="issueCaptureBox" class="problem-box">
+                    <h4>اكتب المشكلة التي واجهتك في الحل</h4>
+                    <textarea id="errorProblemInput" class="input" rows="2"></textarea>
+                    <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-primary" onclick="submitErrorProblemAndShowHint()">حفظ وعرض تلميح</button>
+                    </div>
+                </div>
+
+                <div id="hintBox" class="hint-box"></div>
+
+                <div id="extraQuestionsBox" class="extra-questions-box">
+                    <h4>سؤالان مكافأة</h4>
+                    <div id="extraQuestionsList"></div>
+                </div>
+
+                <div class="progress-wrap">
+                    <div class="progress-bar">
+                        <div id="progressFill" class="progress-fill"></div>
+                    </div>
+                    <p id="progressText" style="margin-top:8px; font-weight:bold;"></p>
+                </div>
+            </div>
+
+            <div class="ai-chat-box">
+                <div class="ai-chat-header">
+                    <h3 style="color:#b71c1c; margin:0;">المساعد الذكي</h3>
+                    <span id="aiChatLessonBadge" class="ai-lesson-tag">محادثة الدرس</span>
+                </div>
+                <div id="chatMessages" class="chat-messages"></div>
+                <div class="chat-input-row">
+                    <textarea id="chatInput" class="input chat-input" placeholder="اكتب مشكلتك في الدرس أو إجابتك..." onkeydown="handleAiChatKeydown(event)"></textarea>
+                    <button type="button" class="btn btn-primary" onclick="sendGuidedMessage()">إرسال</button>
+                    <button type="button" class="btn btn-yellow" onclick="triggerSolutionPhotoCapture()">إرسال صورة</button>
+                </div>
+            </div>
+        </div>
+
+        <section class="teacher-chat-section">
+            <h3 style="color:#2e7d32; margin-bottom:6px;">تواصل مع المعلم</h3>
+            <div id="waChatMessages" class="wa-chat-box"></div>
+            <div class="chat-input-row">
+                <textarea id="waChatInput" class="input chat-input" placeholder="اكتب رسالتك للمعلم..."></textarea>
+                <button type="button" class="btn btn-green" onclick="sendTeacherChatMessage()">إرسال</button>
+            </div>
+        </section>
+    </section>
+
+    <footer class="footer">
+        <p>MathMind AI © 2026</p>
+    </footer>
+</div>
+
+<script>
+const STORAGE_KEYS = {
+    session: "mathmind_u1_student_session",
+    stepLogs: "mathmind_u1_step_evaluations",
+    hintLogs: "mathmind_u1_book_hints",
+    errorIssues: "mathmind_u1_error_issues",
+    messages: "mathmind_u1_teacher_messages",
+    aiChats: "mindai_student_ai_chats",
+    aiChatsByLesson: "mindai_student_ai_chats_by_lesson"
+};
+
+let currentStudent = null;
+let activeLesson = null;
+let activeLessonOrder = 1;
+let activeQuestionIndex = 0;
+let activeQuestion = null;
+let currentBookHintIndex = 0;
+let aiHintStepIndex = 0;
+let attemptCounterForQuestion = 0;
+let stepCheckCount = 0;
+
+function escapeHtml(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function toAsciiDigits(str) {
+    return String(str || "")
+        .replace(/[٠-٩]/g, d => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)])
+        .replace(/[۰-۹]/g, d => "0123456789"["۰۱۲۳۴۵۶۷۸۹".indexOf(d)]);
+}
+
+function normalizeArabicText(str) {
+    return toAsciiDigits(str)
+        .replace(/[أإآٱ]/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/ـ/g, "")
+        .replace(/[^\u0600-\u06FF0-9<>=+\-.,،٬\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+}
+
+function parseNumericTokens(str) {
+    const ascii = toAsciiDigits(str);
+    let cleaned = ascii;
+    while (/(\d)[,،٬](\d)/.test(cleaned)) {
+        cleaned = cleaned.replace(/(\d)[,،٬](\d)/g, "$1$2");
+    }
+    const matches = cleaned.match(/\d+/g) || [];
+    return matches.map(m => ({
+        raw: m,
+        val: Number(m)
+    }));
+}
+
+function formatTimeArabic(iso) {
+    try {
+        return new Date(iso || Date.now()).toLocaleTimeString("ar-JO", { hour: "2-digit", minute: "2-digit" });
+    } catch (_) {
+        return "";
+    }
+}
+
+async function syncToSupabase(tableName, payload) {
+    if (!window.supabaseClient) return;
+    try {
+        await window.supabaseClient.from(tableName).insert([payload]);
+    } catch (e) {
+        console.warn("Supabase sync skipped:", e.message || e);
+    }
+}
+
+function matchesSingleToken(rawText, token) {
+    const cleanRaw = String(rawText || "").trim();
+    if (!cleanRaw || !token) return false;
+
+    const asciiRaw = toAsciiDigits(cleanRaw);
+    const tokAscii = toAsciiDigits(String(token).trim());
+
+    if (tokAscii === "<" || tokAscii === ">" || tokAscii === "=") {
+        if (asciiRaw.includes(tokAscii)) return true;
+        const normRaw = normalizeArabicText(cleanRaw);
+        if (tokAscii === "<" && (normRaw.includes("اصغر") || normRaw.includes("اقل"))) return true;
+        if (tokAscii === ">" && (normRaw.includes("اكبر") || normRaw.includes("أكبر"))) return true;
+        if (tokAscii === "=" && normRaw.includes("يساوي")) return true;
+        return false;
+    }
+
+    if (/^\d+$/.test(tokAscii)) {
+        const expectedVal = Number(tokAscii);
+        const nums = parseNumericTokens(cleanRaw);
+        return nums.some(n => n.val === expectedVal || n.raw === tokAscii);
+    }
+
+    const normRaw = normalizeArabicText(cleanRaw);
+    const normTok = normalizeArabicText(tokAscii);
+    if (!normTok) return false;
+
+    const compactRaw = normRaw.replace(/\s+/g, "");
+    const compactTok = normTok.replace(/\s+/g, "");
+    return normRaw.includes(normTok) || compactRaw.includes(compactTok);
+}
+
+function evaluateGroupResults(rawText, requiredGroups) {
+    if (!Array.isArray(requiredGroups) || !requiredGroups.length) {
+        return { allMatched: false, matchedCount: 0, totalCount: 0, statuses: [] };
+    }
+    const statuses = requiredGroups.map(group => {
+        const list = Array.isArray(group) ? group : [group];
+        return list.some(tok => matchesSingleToken(rawText, tok));
+    });
+    const matchedCount = statuses.filter(Boolean).length;
+    return {
+        allMatched: matchedCount === requiredGroups.length,
+        matchedCount,
+        totalCount: requiredGroups.length,
+        statuses
+    };
+}
+
+function isSolutionCorrect(rawText, requiredGroups) {
+    const res = evaluateGroupResults(rawText, requiredGroups);
+    if (res.allMatched) return true;
+    if (res.totalCount >= 2 && res.matchedCount >= 1) return true;
+    return false;
+}
+
+function isSingleAnswerMatching(rawText, acceptedList) {
+    const list = Array.isArray(acceptedList) ? acceptedList : [acceptedList];
+    return list.some(tok => matchesSingleToken(rawText, tok));
+}
+
+function analyzeScientificLogic(rawText, questionObj, lessonObj) {
+    const norm = normalizeArabicText(rawText);
+    const nums = parseNumericTokens(rawText).map(n => n.val);
+    const qText = (questionObj && questionObj.prompt) || "";
+    const lessonId = (lessonObj && lessonObj.id) || "";
+    const notes = [];
+    let logicalFlaw = false;
+
+    if (lessonId === "l3" || qText.includes("قارن") || qText.includes("أيهما أكبر") || qText.includes("أيهما أصغر") || qText.includes("رتب")) {
+        if (nums.length >= 2) {
+            const first = nums[0];
+            const second = nums[1];
+            if (rawText.includes(">") && !(first > second)) {
+                logicalFlaw = true;
+                notes.push(`الرمز (>) يعني أن ${first} أكبر من ${second}، وهذا غير صحيح.`);
+            } else if (rawText.includes("<") && !(first < second)) {
+                logicalFlaw = true;
+                notes.push(`الرمز (<) يعني أن ${first} أصغر من ${second}، وهذا غير صحيح.`);
+            } else if (rawText.includes("=") && !(first === second)) {
+                logicalFlaw = true;
+                notes.push(`الرمز (=) يعني أن العددين متساويان، وهذا غير صحيح.`);
+            }
+        }
+        if (norm.includes("منازل اقل") && norm.includes("اكبر")) {
+            logicalFlaw = true;
+            notes.push("العدد ذو المنازل الأكثر هو الأكبر.");
+        }
+    }
+
+    if (lessonId === "l1" || qText.includes("القيمة المنزلية") || qText.includes("منزلة")) {
+        if (norm.includes("احاد") && nums.some(v => v >= 1000)) {
+            logicalFlaw = true;
+            notes.push("منزلة الآحاد قيمتها أقل من 10.");
+        }
+    }
+
+    if (lessonId === "l4" || qText.includes("قرب")) {
+        if (norm.includes("اقل من 5") && (norm.includes("نضيف 1") || norm.includes("نزيد 1"))) {
+            logicalFlaw = true;
+            notes.push("الرقم الأقل من 5 لا يضيف 1 عند التقريب.");
+        }
+    }
+
+    return {
+        hasLogicalFlaw: logicalFlaw,
+        scientificFeedback: notes.join(" ")
+    };
+}
+
+function buildSuccessPraise(attemptNum, hintsUsed) {
+    const studentName = (currentStudent && currentStudent.name) ? currentStudent.name.split(" ")[0] : "يا بطل";
+    if (attemptNum === 1 && hintsUsed === 0) {
+        return `ممتاز يا ${studentName}! 🌟 إجابتك صحيحة من أول محاولة. أجب عن سؤالي المكافأة.`;
+    }
+    if (attemptNum > 1) {
+        return `أحسنت يا ${studentName}! 👏 إجابتك صحيحة في المحاولة رقم (${attemptNum}). أجب عن سؤالي المكافأة.`;
+    }
+    return `رائع يا ${studentName}! 🎉 إجابتك صحيحة. أجب عن سؤالي المكافأة.`;
+}
+
+function buildEncouragingRetryMessage(rawText, questionObj, groupEval, attemptNum) {
+    const studentName = (currentStudent && currentStudent.name) ? currentStudent.name.split(" ")[0] : "يا بطل";
+    const logicCheck = analyzeScientificLogic(rawText, questionObj, activeLesson);
+
+    if (logicCheck.hasLogicalFlaw && logicCheck.scientificFeedback) {
+        return `يا ${studentName}، ${logicCheck.scientificFeedback} عدّل وجرّب مرة ثانية.`;
+    }
+
+    if (groupEval && groupEval.matchedCount > 0) {
+        return `أحسنت يا ${studentName}! 👏 جزء من إجابتك صحيح، أكمل باقي المطلوب.`;
+    }
+
+    return `محاولة جيدة يا ${studentName} 💪 راجع إجابتك وجرّب مرة ثانية.`;
+}
+
+function checkStepProgress() {
+    const text = getSolutionText();
+    const banner = document.getElementById("feedbackBanner");
+    const studentName = (currentStudent && currentStudent.name) ? currentStudent.name.split(" ")[0] : "يا بطل";
+
+    if (!text) {
+        banner.className = "feedback-banner feedback-step";
+        banner.style.display = "block";
+        banner.textContent = `اكتب خطوتك أولاً يا ${studentName}، ثم اضغط «التحقق من الخطوة».`;
+        return;
+    }
+
+    stepCheckCount += 1;
+    const logicCheck = analyzeScientificLogic(text, activeQuestion, activeLesson);
+    const groupEval = evaluateGroupResults(text, activeQuestion ? activeQuestion.requiredChecks : []);
+
+    banner.style.display = "block";
+
+    if (logicCheck.hasLogicalFlaw) {
+        banner.className = "feedback-banner feedback-retry";
+        banner.textContent = `ملاحظة يا ${studentName}: ${logicCheck.scientificFeedback}`;
+        return;
+    }
+
+    if (groupEval.matchedCount > 0) {
+        banner.className = "feedback-banner feedback-success";
+        banner.textContent = `ممتاز يا ${studentName}! 👏 خطوتك صحيحة.`;
+    } else {
+        banner.className = "feedback-banner feedback-step";
+        banner.textContent = `خطوتك سليمة يا ${studentName}؛ أكمل الحل أو اضغط «إرسال الحل».`;
+    }
+}
+
+function qItem(prompt, checks, stepHints, extraPair) {
+    return {
+        prompt,
+        requiredChecks: checks,
+        stepGuideHints: stepHints,
+        extraVerifyQuestions: extraPair.map(item => ({
+            q: item.q,
+            expected: item.a
+        }))
+    };
+}
+
+const unitOneData = {
+    unitTitle: "الوحدة الأولى: الأعداد وجمعها وطرحها",
+    lessons: [
+        {
+            id: "l1",
+            title: "الدرس 1: القيمة المنزلية ضمن مئات الألوف",
+            summary: "تحديد منزلة الرقم وقيمته المنزلية ضمن مئات الألوف.",
+            refLabel: "شرح الدرس: القيمة المنزلية ضمن مئات الألوف",
+            refUrl: "https://darsak.gov.jo/",
+            bookExampleSteps: [
+                "تحديد منزلة الرقم في العدد وقيمته الفعلية.",
+                "التحقق من عدد الأصفار على يمين الرقم."
+            ],
+            bookStepsTemplate: [
+                "تحقق من موقع الرقم في العدد وقيمته العددية.",
+                "ميّز بين اسم المنزلة والقيمة المنزلية العددية."
+            ],
+            coreQuestions: [
+                qItem("السؤال 1: ما القيمة المنزلية للرقم 6 في العدد 462,315؟", [["عشرات الالوف", "عشرات الألوف"], ["60000"]], ["تحقق من موقع الرقم 6 وقيمته العددية في العدد 462,315."], [{ q: "سؤال مكافأة 1: ما القيمة المنزلية للرقم 3 في العدد 738,140؟", a: ["30000", "عشرات الالوف"] }, { q: "سؤال مكافأة 2: ما القيمة المنزلية للرقم 2 في العدد 462,315؟", a: ["2000", "احاد الالوف"] }]),
+                qItem("السؤال 2: زار متحفاً 819,240 سائحاً خلال عام. ما القيمة المنزلية للرقم 8 في هذا العدد؟", [["مئات الالوف", "مئات الألوف"], ["800000"]], ["تحقق من منزلة الرقم 8 وقيمته في العدد 819,240."], [{ q: "سؤال مكافأة 1: ما القيمة المنزلية للرقم 9 في العدد 819,240؟", a: ["9000", "احاد الالوف"] }, { q: "سؤال مكافأة 2: ما القيمة المنزلية للرقم 4 في العدد 641,200؟", a: ["40000", "عشرات الوف"] }]),
+                qItem("السؤال 3: قال سامي إن القيمة المنزلية للرقم 5 في العدد 125,790 هي 500. ما القيمة المنزلية الصحيحة وما منزلته؟", [["احاد الالوف", "آحاد الألوف"], ["5000"]], ["اذكر القيمة المنزلية الصحيحة والمنزلة."], [{ q: "سؤال مكافأة 1: ما القيمة المنزلية للرقم 7 في العدد 125,790؟", a: ["700", "مئات"] }, { q: "سؤال مكافأة 2: ما القيمة المنزلية للرقم 4 في العدد 314,820؟", a: ["4000", "احاد الالوف"] }]),
+                qItem("السؤال 4: في العدد 374,612 يقع الرقم 7 في منزلة عشرات الألوف؛ فما قيمته المنزلية؟", [["عشرات الالوف", "عشرات الألوف"], ["70000"]], ["احسب قيمة 7 في منزلة عشرات الألوف."], [{ q: "سؤال مكافأة 1: ما القيمة المنزلية للرقم 3 في العدد 374,612؟", a: ["300000", "مئات الوف"] }, { q: "سؤال مكافأة 2: ما القيمة المنزلية للرقم 6 في العدد 374,612؟", a: ["600", "مئات"] }]),
+                qItem("السؤال 5: في العدد 591,048 أيّ الرقمين (5 أم 9) له قيمة منزلية أكبر، وما القيمة المنزلية للرقم 5؟", [["5"], ["500000"]], ["قارن بين قيمة الرقم 5 وقيمة الرقم 9 واكتب قيمة 5."], [{ q: "سؤال مكافأة 1: ما القيمة المنزلية للرقم 9 في العدد 591,048؟", a: ["90000", "عشرات الالوف"] }, { q: "سؤال مكافأة 2: ما القيمة المنزلية للرقم 4 في العدد 591,048؟", a: ["40", "عشرات"] }]),
+                qItem("السؤال 6: بلغ إنتاج مصنع 208,463 عبوة. جد القيمة المنزلية للرقم 8 وحدد منزلته.", [["احاد الالوف", "آحاد الألوف"], ["8000"]], ["حدد منزلة الرقم 8 وقيمته في العدد."], [{ q: "سؤال مكافأة 1: ما القيمة المنزلية للرقم 2 في العدد 208,463؟", a: ["200000", "مئات الوف"] }, { q: "سؤال مكافأة 2: ما القيمة المنزلية للرقم 4 في العدد 208,463؟", a: ["400", "مئات"] }]),
+                qItem("السؤال 7: أوجد منزلة الرقم 4 وقيمته المنزلية في العدد 643,921.", [["عشرات الالوف", "عشرات الألوف"], ["40000"]], ["حدد منزلة الرقم 4 وقيمته المنزلية."], [{ q: "سؤال مكافأة 1: ما القيمة المنزلية للرقم 6 في العدد 643,921؟", a: ["600000", "مئات الوف"] }, { q: "سؤال مكافأة 2: ما القيمة المنزلية للرقم 3 في العدد 643,921؟", a: ["3000", "احاد الالوف"] }]),
+                qItem("السؤال 8: ما منزلة الرقم 7 وما قيمته المنزلية في العدد 750,318؟", [["مئات الالوف", "مئات الألوف"], ["700000"]], ["حدد منزلة الرقم 7 وقيمته المنزلية."], [{ q: "سؤال مكافأة 1: ما القيمة المنزلية للرقم 5 في العدد 750,318؟", a: ["50000", "عشرات الوف"] }, { q: "سؤال مكافأة 2: ما القيمة المنزلية للرقم 3 في العدد 750,318؟", a: ["300", "مئات"] }]),
+                qItem("السؤال 9: كتبت ليلى القيمة المنزلية للرقم 6 في العدد 916,504 بأنها 600. صحّح القيمة واذكر المنزلة.", [["احاد الالوف", "آحاد الألوف"], ["6000"]], ["صحح القيمة المنزلية للرقم 6 واذكر منزلته."], [{ q: "سؤال مكافأة 1: ما القيمة المنزلية للرقم 9 في العدد 916,504؟", a: ["900000", "مئات الوف"] }, { q: "سؤال مكافأة 2: ما القيمة المنزلية للرقم 5 في العدد 916,504؟", a: ["500", "مئات"] }]),
+                qItem("السؤال 10: في العدد 382,179 ما منزلة الرقم 8 وما قيمته المنزلية؟", [["عشرات الالوف", "عشرات الألوف"], ["80000"]], ["حدد منزلة الرقم 8 وقيمته المنزلية."], [{ q: "سؤال مكافأة 1: ما القيمة المنزلية للرقم 2 في العدد 382,179؟", a: ["2000", "احاد الالوف"] }, { q: "سؤال مكافأة 2: ما القيمة المنزلية للرقم 7 في العدد 382,179؟", a: ["70", "عشرات"] }])
+            ]
+        },
+        {
+            id: "l2",
+            title: "الدرس 2: قراءة الأعداد وكتابتها",
+            summary: "كتابة الأعداد بالصيغة القياسية وتحديد الدورات.",
+            refLabel: "شرح الدرس: قراءة الأعداد وكتابتها",
+            refUrl: "https://darsak.gov.jo/",
+            bookExampleSteps: [
+                "التحقق من دورة الألوف ودورة الواحدات.",
+                "حفظ المنازل الصفرية في الصيغة القياسية."
+            ],
+            bookStepsTemplate: [
+                "كل دورة تتكون من 3 منازل.",
+                "المنزلة غير المذكورة في القراءة اللفظية تمثل صفراً."
+            ],
+            coreQuestions: [
+                qItem("السؤال 1: اكتب العدد «ثلاثمائة وأربعة وعشرون ألفاً ومئتان وخمسة» بالصيغة القياسية.", [["324205"]], ["اكتب العدد بالصيغة القياسية."], [{ q: "سؤال مكافأة 1: اكتب العدد «مئتان وخمسة عشر ألفاً وأربعمائة وثلاثة» بالصيغة القياسية.", a: ["215403"] }, { q: "سؤال مكافأة 2: اكتب العدد «ستمائة ألف ومئة وعشرون» بالصيغة القياسية.", a: ["600120"] }]),
+                qItem("السؤال 2: سجلت محطة رصد 215,410 مركبات. اكتب دورة الألوف ودورة الواحدات لهذا العدد.", [["215"], ["410"]], ["حدّد أرقام دورة الألوف ودورة الواحدات."], [{ q: "سؤال مكافأة 1: ما أرقام دورة الألوف في العدد 742,890؟", a: ["742"] }, { q: "سؤال مكافأة 2: ما أرقام دورة الواحدات في العدد 742,890؟", a: ["890"] }]),
+                qItem("السؤال 3: اكتب العدد «ستمائة وثلاثون ألفاً وخمسمائة وأربعة» بالصيغة القياسية.", [["630504"]], ["تحقق من الصفر في منزلة العشرات."], [{ q: "سؤال مكافأة 1: اكتب العدد «أربعمائة وعشرون ألفاً وثلاثمائة وواحد» بالصيغة القياسية.", a: ["420301"] }, { q: "سؤال مكافأة 2: اكتب العدد «سبعمائة وخمسة آلاف ومئتان» بالصيغة القياسية.", a: ["705200"] }]),
+                qItem("السؤال 4: اكتب العدد «أربعمائة واثنا عشر ألفاً وثلاثمائة وعشرون» بالصيغة القياسية.", [["412320"]], ["اكتب العدد بالصيغة القياسية."], [{ q: "سؤال مكافأة 1: اكتب العدد «خمسمائة وأربعة عشر ألفاً ومئتان وعشرة» بالصيغة القياسية.", a: ["514210"] }, { q: "سؤال مكافأة 2: اكتب العدد «مئة وثلاثون ألفاً وأربعمائة» بالصيغة القياسية.", a: ["130400"] }]),
+                qItem("السؤال 5: كتب رامي «سبعمائة وخمسون ألفاً ومئة وخمسة عشر» على صورة 750,15. صحّح كتابته بالصيغة القياسية.", [["750115"]], ["اكتب الصيغة القياسية الصحيحة."], [{ q: "سؤال مكافأة 1: اكتب العدد «ثمانمائة وعشرون ألفاً ومئة وأربعة عشر» بالصيغة القياسية.", a: ["820114"] }, { q: "سؤال مكافأة 2: اكتب العدد «ثلاثمائة ألف وخمسمائة واثنا عشر» بالصيغة القياسية.", a: ["300512"] }]),
+                qItem("السؤال 6: بلغ عدد الكتب في مكتبة 148,690 كتاباً. اكتب العدد بالصيغة القياسية وحدد دورتيه.", [["148"], ["690"]], ["حدد دورتي العدد."], [{ q: "سؤال مكافأة 1: ما أرقام دورة الألوف في العدد 539,204؟", a: ["539"] }, { q: "سؤال مكافأة 2: ما أرقام دورة الواحدات في العدد 539,204؟", a: ["204"] }]),
+                qItem("السؤال 7: اكتب العدد «خمسمائة وسبعة عشر ألفاً وثمانمائة وثلاثة» بالصيغة القياسية.", [["517803"]], ["اكتب العدد بالصيغة القياسية."], [{ q: "سؤال مكافأة 1: اكتب العدد «ستمائة واثنا عشر ألفاً وتسعمائة وستة» بالصيغة القياسية.", a: ["612906"] }, { q: "سؤال مكافأة 2: اكتب العدد «مئتان وأربعة آلاف وخمسون» بالصيغة القياسية.", a: ["204050"] }]),
+                qItem("السؤال 8: اكتب العدد «سبعمائة وأربعة وعشرون ألفاً ومئة وأربعة عشر» بالصيغة القياسية.", [["724114"]], ["اكتب العدد بالصيغة القياسية."], [{ q: "سؤال مكافأة 1: اكتب العدد «ثلاثمائة وخمسة وأربعون ألفاً ومئتان وعشرون» بالصيغة القياسية.", a: ["345220"] }, { q: "سؤال مكافأة 2: اكتب العدد «تسعمائة ألف ومئة وخمسة» بالصيغة القياسية.", a: ["900105"] }]),
+                qItem("السؤال 9: في العدد 806,052 حدّد أرقام دورة الألوف وأرقام دورة الواحدات.", [["806"], ["052", "52"]], ["حدد أرقام كل دورة."], [{ q: "سؤال مكافأة 1: ما أرقام دورة الألوف في العدد 409,018؟", a: ["409"] }, { q: "سؤال مكافأة 2: ما أرقام دورة الواحدات في العدد 409,018؟", a: ["018", "18"] }]),
+                qItem("السؤال 10: اكتب العدد «مئتان وثلاثون ألفاً وأربعمائة وخمسة عشر» بالصيغة القياسية.", [["230415"]], ["اكتب العدد بالصيغة القياسية."], [{ q: "سؤال مكافأة 1: اكتب العدد «خمسمائة وعشرون ألفاً وستمائة وثلاثون» بالصيغة القياسية.", a: ["520630"] }, { q: "سؤال مكافأة 2: اكتب العدد «أربعمائة ألف وسبعمائة وخمسة» بالصيغة القياسية.", a: ["400705"] }])
+            ]
+        },
+        {
+            id: "l3",
+            title: "الدرس 3: مقارنة الأعداد وترتيبها",
+            summary: "مقارنة الأعداد وترتيبها بأي طريقة صحيحة.",
+            refLabel: "شرح الدرس: مقارنة الأعداد وترتيبها",
+            refUrl: "https://darsak.gov.jo/",
+            bookExampleSteps: [
+                "المقارنة بين الأعداد وتحديد الرمز المناسب.",
+                "ترتيب الأعداد تصاعدياً أو تنازلياً."
+            ],
+            bookStepsTemplate: [
+                "قارن بين العددين واختر الرمز الصحيح (< أو > أو =).",
+                "فتحة الرمز تتجه نحو العدد الأكبر."
+            ],
+            coreQuestions: [
+                qItem("السؤال 1: قارن بين العددين 458,210 و 459,105 بوضع الرمز المناسب (< أو > أو =).", [["<"]], ["قارن بين العددين."], [{ q: "سؤال مكافأة 1: أيهما أكبر 612,400 أم 621,400؟", a: ["621400"] }, { q: "سؤال مكافأة 2: قارن بين 305,900 و 305,900.", a: ["="] }]),
+                qItem("السؤال 2: أيهما أصغر: 274,812 أم 274,699؟", [["274699", ">"]], ["حدد العدد الأصغر."], [{ q: "سؤال مكافأة 1: أيهما أصغر 518,320 أم 518,350؟", a: ["518320"] }, { q: "سؤال مكافأة 2: قارن بين 190,250 و 192,250.", a: ["<"] }]),
+                qItem("السؤال 3: رتب الأعداد 310,500 ، 301,500 ، 315,000 تصاعدياً واكتب أصغر عدد.", [["301500"]], ["رتب الأعداد تصاعدياً."], [{ q: "سؤال مكافأة 1: ما أكبر عدد بين 310,500 ، 301,500 ، 315,000؟", a: ["315000"] }, { q: "سؤال مكافأة 2: أيهما أصغر 310,500 أم 315,000؟", a: ["310500"] }]),
+                qItem("السؤال 4: رتب الأعداد 840,120 ، 849,000 ، 840,950 تنازلياً واكتب أكبر عدد.", [["849000"]], ["رتب الأعداد تنازلياً."], [{ q: "سؤال مكافأة 1: ما أصغر عدد بين 840,120 ، 849,000 ، 840,950؟", a: ["840120"] }, { q: "سؤال مكافأة 2: أيهما أكبر 840,950 أم 840,120؟", a: ["840950"] }]),
+                qItem("السؤال 5: قارن بين 700,450 و 700,540 بوضع الرمز المناسب.", [["<"]], ["قارن بين العددين."], [{ q: "سؤال مكافأة 1: أيهما أكبر 700,450 أم 700,540؟", a: ["700540"] }, { q: "سؤال مكافأة 2: قارن بين 920,100 و 902,100.", a: [">"] }]),
+                qItem("السؤال 6: زار مدينة ألعاب 128,400 شخص في الصيف و 182,400 شخص في الربيع. في أي فصل كان العدد أكبر؟", [["الربيع", "182400"]], ["قارن بين العددين."], [{ q: "سؤال مكافأة 1: ما العدد الأصغر بين 128,400 و 182,400؟", a: ["128400"] }, { q: "سؤال مكافأة 2: قارن بين 128,400 و 182,400.", a: ["<"] }]),
+                qItem("السؤال 7: اكتب رمز المقارنة (< أو > أو =) بين 536,214 و 536,241.", [["<"]], ["قارن بين العددين."], [{ q: "سؤال مكافأة 1: أيهما أكبر 536,214 أم 536,241؟", a: ["536241"] }, { q: "سؤال مكافأة 2: قارن بين 460,000 و 460,000.", a: ["="] }]),
+                qItem("السؤال 8: رتب الأعداد 605,111 ، 650,111 ، 605,101 تصاعدياً واكتب أصغر عدد.", [["605101"]], ["رتب الأعداد تصاعدياً."], [{ q: "سؤال مكافأة 1: ما أكبر عدد بين 605,111 ، 650,111 ، 605,101؟", a: ["650111"] }, { q: "سؤال مكافأة 2: أيهما أصغر 605,111 أم 650,111؟", a: ["605111"] }]),
+                qItem("السؤال 9: قارن بين 99,850 و 102,400 واذكر العدد الأكبر.", [["102400"]], ["قارن بين العددين."], [{ q: "سؤال مكافأة 1: ما عدد منازل العدد 102,400؟", a: ["6"] }, { q: "سؤال مكافأة 2: قارن بين 99,850 و 102,400.", a: ["<"] }]),
+                qItem("السؤال 10: رتب الأعداد 245,000 ، 254,000 ، 240,500 تنازلياً واكتب أكبر عدد.", [["254000"]], ["رتب الأعداد تنازلياً."], [{ q: "سؤال مكافأة 1: ما أصغر عدد بين 245,000 ، 254,000 ، 240,500؟", a: ["240500"] }, { q: "سؤال مكافأة 2: أيهما أكبر 245,000 أم 240,500؟", a: ["245000"] }])
+            ]
+        },
+        {
+            id: "l4",
+            title: "الدرس 4: تقريب الأعداد",
+            summary: "تقريب الأعداد إلى أقرب منزلة مطلوبة.",
+            refLabel: "شرح الدرس: تقريب الأعداد",
+            refUrl: "https://darsak.gov.jo/",
+            bookExampleSteps: [
+                "فحص الرقم المجاور على يمين المنزلة المطلوبة.",
+                "تحويل المنازل على اليمين إلى أصفار."
+            ],
+            bookStepsTemplate: [
+                "إذا كان الرقم على اليمين 5 أو أكثر نزيد 1، وإذا كان أقل من 5 يبقى كما هو.",
+                "المنازل على يمين المنزلة المقرّب إليها تصبح أصفاراً."
+            ],
+            coreQuestions: [
+                qItem("السؤال 1: قرب العدد 46,720 إلى أقرب ألف.", [["47000"]], ["قرّب العدد إلى أقرب ألف."], [{ q: "سؤال مكافأة 1: قرب العدد 46,220 إلى أقرب ألف.", a: ["46000"] }, { q: "سؤال مكافأة 2: ما الرقم الموجود على يمين منزلة آحاد الألوف في 46,720؟", a: ["7"] }]),
+                qItem("السؤال 2: قرب العدد 183,490 إلى أقرب عشرة آلاف.", [["180000"]], ["قرّب العدد إلى أقرب عشرة آلاف."], [{ q: "سؤال مكافأة 1: قرب العدد 186,490 إلى أقرب عشرة آلاف.", a: ["190000"] }, { q: "سؤال مكافأة 2: ما الرقم الواقع على يمين عشرات الألوف في 183,490؟", a: ["3"] }]),
+                qItem("السؤال 3: قرب العدد 754,810 إلى أقرب مئة ألف.", [["800000"]], ["قرّب العدد إلى أقرب مئة ألف."], [{ q: "سؤال مكافأة 1: قرب العدد 744,810 إلى أقرب مئة ألف.", a: ["700000"] }, { q: "سؤال مكافأة 2: ما الرقم الواقع على يمين مئات الألوف في 754,810؟", a: ["5"] }]),
+                qItem("السؤال 4: قرب العدد 29,645 إلى أقرب مئة.", [["29600"]], ["قرّب العدد إلى أقرب مئة."], [{ q: "سؤال مكافأة 1: قرب العدد 29,675 إلى أقرب مئة.", a: ["29700"] }, { q: "سؤال مكافأة 2: ما الرقم الواقع على يمين المئات في 29,645؟", a: ["4"] }]),
+                qItem("السؤال 5: قرب العدد 519,500 إلى أقرب ألف.", [["520000"]], ["قرّب العدد إلى أقرب ألف."], [{ q: "سؤال مكافأة 1: قرب العدد 519,200 إلى أقرب ألف.", a: ["519000"] }, { q: "سؤال مكافأة 2: ما الرقم الواقع على يمين آحاد الألوف في 519,500؟", a: ["5"] }]),
+                qItem("السؤال 6: قرب العدد 84,318 إلى أقرب عشرة.", [["84320"]], ["قرّب العدد إلى أقرب عشرة."], [{ q: "سؤال مكافأة 1: قرب العدد 84,312 إلى أقرب عشرة.", a: ["84310"] }, { q: "سؤال مكافأة 2: ما الرقم الواقع على يمين العشرات في 84,318؟", a: ["8"] }]),
+                qItem("السؤال 7: قرب العدد 368,912 إلى أقرب عشرة آلاف.", [["370000"]], ["قرّب العدد إلى أقرب عشرة آلاف."], [{ q: "سؤال مكافأة 1: قرب العدد 362,912 إلى أقرب عشرة آلاف.", a: ["360000"] }, { q: "سؤال مكافأة 2: ما الرقم الواقع على يمين عشرات الألوف في 368,912؟", a: ["8"] }]),
+                qItem("السؤال 8: قرب العدد 627,150 إلى أقرب مئة ألف.", [["600000"]], ["قرّب العدد إلى أقرب مئة ألف."], [{ q: "سؤال مكافأة 1: قرب العدد 677,150 إلى أقرب مئة ألف.", a: ["700000"] }, { q: "سؤال مكافأة 2: ما الرقم الواقع على يمين مئات الألوف في 627,150؟", a: ["2"] }]),
+                qItem("السؤال 9: قرب العدد 15,874 إلى أقرب ألف.", [["16000"]], ["قرّب العدد إلى أقرب ألف."], [{ q: "سؤال مكافأة 1: قرب العدد 15,374 إلى أقرب ألف.", a: ["15000"] }, { q: "سؤال مكافأة 2: ما الرقم الواقع على يمين آحاد الألوف في 15,874؟", a: ["8"] }]),
+                qItem("السؤال 10: قرب العدد 405,489 إلى أقرب مئة.", [["405500"]], ["قرّب العدد إلى أقرب مئة."], [{ q: "سؤال مكافأة 1: قرب العدد 405,429 إلى أقرب مئة.", a: ["405400"] }, { q: "سؤال مكافأة 2: ما الرقم الواقع على يمين المئات في 405,489؟", a: ["8"] }])
+            ]
+        },
+        {
+            id: "l5",
+            title: "الدرس 5: جمع الأعداد",
+            summary: "جمع الأعداد بأي طريقة صحيحة.",
+            refLabel: "شرح الدرس: جمع الأعداد",
+            refUrl: "https://darsak.gov.jo/",
+            bookExampleSteps: [
+                "جمع الأعداد مع إعادة التجميع عند الحاجة.",
+                "التحقق من الناتج."
+            ],
+            bookStepsTemplate: [
+                "اجمع كل منزلة مع المنازلة المقابلة لها وأعد التجميع عند الحاجة.",
+                "تأكد من دقة الجمع."
+            ],
+            coreQuestions: [
+                qItem("السؤال 1: جد ناتج جمع 234,512 + 142,365.", [["376877"]], ["جد ناتج الجمع."], [{ q: "سؤال مكافأة 1: ما ناتج جمع 200,000 + 100,000؟", a: ["300000"] }, { q: "سؤال مكافأة 2: ما ناتج جمع 34,512 + 42,365؟", a: ["76877"] }]),
+                qItem("السؤال 2: جد ناتج جمع 48,765 + 23,548.", [["72313"]], ["جد ناتج الجمع."], [{ q: "سؤال مكافأة 1: ما ناتج 5 + 8؟", a: ["13"] }, { q: "سؤال مكافأة 2: جد ناتج 10,000 + 20,000.", a: ["30000"] }]),
+                qItem("السؤال 3: باع متجر 125,400 قطعة في الشهر الأول و 214,350 قطعة في الشهر الثاني. ما مجموع المبيعات؟", [["339750"]], ["احسب مجموع المبيعات."], [{ q: "سؤال مكافأة 1: ما مجموع 125,000 + 214,000؟", a: ["339000"] }, { q: "سؤال مكافأة 2: ما مجموع 400 + 350؟", a: ["750"] }]),
+                qItem("السؤال 4: جد ناتج جمع 356,890 + 148,215.", [["505105"]], ["جد ناتج الجمع."], [{ q: "سؤال مكافأة 1: جد ناتج 90 + 15.", a: ["105"] }, { q: "سؤال مكافأة 2: جد ناتج 300,000 + 100,000.", a: ["400000"] }]),
+                qItem("السؤال 5: جد ناتج جمع 64,208 + 19,892.", [["84100"]], ["جد ناتج الجمع."], [{ q: "سؤال مكافأة 1: جد ناتج 208 + 892.", a: ["1100"] }, { q: "سؤال مكافأة 2: جد ناتج 60,000 + 10,000.", a: ["70000"] }]),
+                qItem("السؤال 6: في مدرسة 412,300 قلم و 187,600 دفتر. جد المجموع الكلي.", [["599900"]], ["جد المجموع الكلي."], [{ q: "سؤال مكافأة 1: جد ناتج 400,000 + 100,000.", a: ["500000"] }, { q: "سؤال مكافأة 2: جد ناتج 300 + 600.", a: ["900"] }]),
+                qItem("السؤال 7: جد ناتج جمع 75,430 + 24,570.", [["100000"]], ["جد ناتج الجمع."], [{ q: "سؤال مكافأة 1: جد ناتج 430 + 570.", a: ["1000"] }, { q: "سؤال مكافأة 2: جد ناتج 75,000 + 24,000.", a: ["99000"] }]),
+                qItem("السؤال 8: جد ناتج جمع 518,246 + 271,532.", [["789778"]], ["جد ناتج الجمع."], [{ q: "سؤال مكافأة 1: جد ناتج 500,000 + 200,000.", a: ["700000"] }, { q: "سؤال مكافأة 2: جد ناتج 246 + 532.", a: ["778"] }]),
+                qItem("السؤال 9: جد ناتج جمع 93,615 + 48,790.", [["142405"]], ["جد ناتج الجمع."], [{ q: "سؤال مكافأة 1: جد ناتج 615 + 790.", a: ["1405"] }, { q: "سؤال مكافأة 2: جد ناتج 90,000 + 40,000.", a: ["130000"] }]),
+                qItem("السؤال 10: جد ناتج جمع 604,125 + 195,875.", [["800000"]], ["جد ناتج الجمع."], [{ q: "سؤال مكافأة 1: جد ناتج 125 + 875.", a: ["1000"] }, { q: "سؤال مكافأة 2: جد ناتج 600,000 + 100,000.", a: ["700000"] }])
+            ]
+        },
+        {
+            id: "l6",
+            title: "الدرس 6: طرح الأعداد",
+            summary: "طرح الأعداد بأي طريقة صحيحة.",
+            refLabel: "شرح الدرس: طرح الأعداد",
+            refUrl: "https://darsak.gov.jo/",
+            bookExampleSteps: [
+                "طرح الأعداد مع إعادة التجميع عند الحاجة.",
+                "التحقق من الناتج بالجمع."
+            ],
+            bookStepsTemplate: [
+                "اطرح كل منزلة مع إعادة التجميع عند الحاجة.",
+                "يمكنك التحقق بجمع الناتج مع المطروح."
+            ],
+            coreQuestions: [
+                qItem("السؤال 1: جد ناتج طرح 586,942 − 234,510.", [["352432"]], ["جد ناتج الطرح."], [{ q: "سؤال مكافأة 1: جد ناتج 500,000 − 200,000.", a: ["300000"] }, { q: "سؤال مكافأة 2: جد ناتج 942 − 510.", a: ["432"] }]),
+                qItem("السؤال 2: جد ناتج طرح 74,320 − 28,615.", [["45705"]], ["جد ناتج الطرح."], [{ q: "سؤال مكافأة 1: جد ناتج 20 − 15.", a: ["5"] }, { q: "سؤال مكافأة 2: جد ناتج 70,000 − 20,000.", a: ["50000"] }]),
+                qItem("السؤال 3: في مزرعة 450,800 شجرة، قُطف محصول 120,500 شجرة. كم شجرة بقيت؟", [["330300"]], ["احسب عدد الأشجار المتبقية."], [{ q: "سؤال مكافأة 1: جد ناتج 450,000 − 120,000.", a: ["330000"] }, { q: "سؤال مكافأة 2: جد ناتج 800 − 500.", a: ["300"] }]),
+                qItem("السؤال 4: جد ناتج طرح 800,000 − 345,210.", [["454790"]], ["جد ناتج الطرح."], [{ q: "سؤال مكافأة 1: جد ناتج 1,000 − 210.", a: ["790"] }, { q: "سؤال مكافأة 2: جد ناتج 800,000 − 300,000.", a: ["500000"] }]),
+                qItem("السؤال 5: جد ناتج طرح 92,465 − 47,890.", [["44575"]], ["جد ناتج الطرح."], [{ q: "سؤال مكافأة 1: جد ناتج 465 − 890 بعد إعادة التجميع.", a: ["575"] }, { q: "سؤال مكافأة 2: جد ناتج 90,000 − 40,000.", a: ["50000"] }]),
+                qItem("السؤال 6: جد ناتج طرح 638,754 − 215,432.", [["423322"]], ["جد ناتج الطرح."], [{ q: "سؤال مكافأة 1: جد ناتج 600,000 − 200,000.", a: ["400000"] }, { q: "سؤال مكافأة 2: جد ناتج 754 − 432.", a: ["322"] }]),
+                qItem("السؤال 7: جد ناتج طرح 50,000 − 14,250.", [["35750"]], ["جد ناتج الطرح."], [{ q: "سؤال مكافأة 1: جد ناتج 10,000 − 4,250.", a: ["5750"] }, { q: "سؤال مكافأة 2: جد ناتج 50,000 − 10,000.", a: ["40000"] }]),
+                qItem("السؤال 8: جد ناتج طرح 376,920 − 184,560.", [["192360"]], ["جد ناتج الطرح."], [{ q: "سؤال مكافأة 1: جد ناتج 920 − 560.", a: ["360"] }, { q: "سؤال مكافأة 2: جد ناتج 376,000 − 184,000.", a: ["192000"] }]),
+                qItem("السؤال 9: جد ناتج طرح 945,600 − 612,350.", [["333250"]], ["جد ناتج الطرح."], [{ q: "سؤال مكافأة 1: جد ناتج 600 − 350.", a: ["250"] }, { q: "سؤال مكافأة 2: جد ناتج 945,000 − 612,000.", a: ["333000"] }]),
+                qItem("السؤال 10: جد ناتج طرح 261,040 − 128,615.", [["132425"]], ["جد ناتج الطرح."], [{ q: "سؤال مكافأة 1: جد ناتج 40 − 15.", a: ["25"] }, { q: "سؤال مكافأة 2: جد ناتج 260,000 − 128,000.", a: ["132000"] }])
+            ]
+        }
+    ]
+};
+
+function getLessonKey(lessonObj) {
+    return (lessonObj && lessonObj.id) ? lessonObj.id : "l1";
+}
+
+function getLessonOrder(lessonObj) {
+    if (!lessonObj) return 1;
+    const idx = unitOneData.lessons.findIndex(l => l.id === lessonObj.id);
+    return idx >= 0 ? idx + 1 : 1;
+}
+
+function readLessonChatStore() {
+    try {
+        const store = JSON.parse(localStorage.getItem(STORAGE_KEYS.aiChatsByLesson) || "{}");
+        return (store && typeof store === "object") ? store : {};
+    } catch (_) {
+        return {};
+    }
+}
+
+function writeLessonChatStore(store) {
+    try {
+        localStorage.setItem(STORAGE_KEYS.aiChatsByLesson, JSON.stringify(store));
+    } catch (_) {}
+}
+
+function getLessonChatMessages(lessonObj) {
+    const lessonId = getLessonKey(lessonObj);
+    const store = readLessonChatStore();
+    return Array.isArray(store[lessonId]) ? store[lessonId] : [];
+}
+
+function appendMessageToLessonStore(lessonObj, msgItem) {
+    const lessonId = getLessonKey(lessonObj);
+    const store = readLessonChatStore();
+    if (!Array.isArray(store[lessonId])) {
+        store[lessonId] = [];
+    }
+    store[lessonId].push(msgItem);
+    if (store[lessonId].length > 100) {
+        store[lessonId] = store[lessonId].slice(-100);
+    }
+    writeLessonChatStore(store);
+}
+
+function getAiChatsGroupedByLesson() {
+    let flatList = [];
+    try {
+        flatList = JSON.parse(localStorage.getItem(STORAGE_KEYS.aiChats) || "[]");
+    } catch (_) {
+        flatList = [];
+    }
+
+    const grouped = unitOneData.lessons.map((lesson, idx) => ({
+        lessonId: lesson.id,
+        lessonOrder: idx + 1,
+        lessonTitle: lesson.title,
+        chats: []
+    }));
+
+    const mapById = new Map(grouped.map(g => [g.lessonId, g]));
+
+    flatList.forEach(item => {
+        const matchedLesson = unitOneData.lessons.find(l => l.id === item.lesson_id || l.title === item.lesson);
+        const key = matchedLesson ? matchedLesson.id : (item.lesson_id || "l1");
+        if (!mapById.has(key)) {
+            mapById.set(key, {
+                lessonId: key,
+                lessonOrder: item.lesson_order || 99,
+                lessonTitle: item.lesson || key,
+                chats: []
+            });
+            grouped.push(mapById.get(key));
+        }
+        mapById.get(key).chats.push(item);
+    });
+
+    grouped.sort((a, b) => a.lessonOrder - b.lessonOrder);
+    grouped.forEach(g => {
+        g.chats.sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+    });
+
+    return grouped;
+}
+
+function renderAiChatForActiveLesson() {
+    const box = document.getElementById("chatMessages");
+    const badge = document.getElementById("aiChatLessonBadge");
+    if (!box) return;
+
+    const lessonTitle = activeLesson ? activeLesson.title : "الدرس 1";
+    if (badge) {
+        badge.textContent = `محادثة: ${lessonTitle}`;
+    }
+
+    const savedMsgs = getLessonChatMessages(activeLesson);
+    box.innerHTML = "";
+
+    if (!savedMsgs.length) {
+        const studentName = (currentStudent && currentStudent.name) ? currentStudent.name.split(" ")[0] : "يا بطل";
+        const welcomeDiv = document.createElement("div");
+        welcomeDiv.className = "message ai";
+        welcomeDiv.textContent = `أهلاً بك يا ${studentName}! 🌟 اكتب مشكلتك في (${lessonTitle}) لنحلها سوا.`;
+        box.appendChild(welcomeDiv);
+        box.scrollTop = box.scrollHeight;
+        return;
+    }
+
+    savedMsgs.forEach(m => {
+        const div = document.createElement("div");
+        div.className = `message ${m.role === "student" ? "student" : "ai"}`;
+
+        if (m.imgDataUrl) {
+            const img = document.createElement("img");
+            img.src = m.imgDataUrl;
+            img.alt = "صورة الحل";
+            div.appendChild(img);
+        }
+
+        if (m.text) {
+            const span = document.createElement("div");
+            span.textContent = m.text;
+            div.appendChild(span);
+        }
+
+        box.appendChild(div);
+    });
+
+    box.scrollTop = box.scrollHeight;
+}
+
+function toggleMenu() {
+    document.getElementById("sideMenu").classList.toggle("open");
+    document.getElementById("menuOverlay").classList.toggle("show");
+}
+
+function closeMenu() {
+    document.getElementById("sideMenu").classList.remove("open");
+    document.getElementById("menuOverlay").classList.remove("show");
+}
+
+function goToLessonsHome() {
+    closeMenu();
+    goBackToLessons();
+}
+
+function registerNewStudent() {
+    const school = document.getElementById("regSchool").value.trim();
+    const section = document.getElementById("regSection").value.trim();
+    const name = document.getElementById("regName").value.trim();
+    const errBox = document.getElementById("accessError");
+
+    if (!school || !section || !name) {
+        errBox.style.display = "block";
+        return;
+    }
+    errBox.style.display = "none";
+
+    currentStudent = {
+        name,
+        school,
+        section,
+        grade: "الصف الرابع الأساسي",
+        unit: unitOneData.unitTitle
+    };
+    localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(currentStudent));
+    localStorage.setItem("mathmind_current_student", JSON.stringify(currentStudent));
+    applyStudentSession();
+}
+
+function applyStudentSession() {
+    document.body.classList.remove("locked");
+    document.getElementById("studentAccessGate").classList.add("hidden");
+    const badgeText = `${currentStudent.name} • الشعبة ${currentStudent.section}`;
+    document.getElementById("studentBadgeName").textContent = badgeText;
+    renderLessonsCards();
+    renderTeacherMessages();
+}
+
+function logoutStudent() {
+    localStorage.removeItem(STORAGE_KEYS.session);
+    currentStudent = null;
+    document.body.classList.add("locked");
+    document.getElementById("studentAccessGate").classList.remove("hidden");
+    closeMenu();
+}
+
+function renderLessonsCards() {
+    const container = document.getElementById("lessonsContainer");
+    container.innerHTML = unitOneData.lessons.map((lesson, idx) => `
+        <div class="card" onclick="openLessonTraining(${idx})">
+            <div>
+                <div class="card-icon">📘</div>
+                <h3>${escapeHtml(lesson.title)}</h3>
+                <p>${escapeHtml(lesson.summary)}</p>
+            </div>
+            <button type="button" class="btn btn-primary full-btn">ابدأ التدريب</button>
+        </div>
+    `).join("");
+}
+
+function openLessonTraining(lessonIdx) {
+    activeLesson = unitOneData.lessons[lessonIdx] || unitOneData.lessons[0];
+    activeLessonOrder = lessonIdx + 1;
+    activeQuestionIndex = 0;
+
+    document.getElementById("lessonsView").classList.remove("show");
+    document.getElementById("trainingAiView").classList.add("show");
+    document.getElementById("currentLessonPathTitle").textContent = `${unitOneData.unitTitle} ⬅ ${activeLesson.title}`;
+    document.getElementById("lessonRefDescription").textContent = activeLesson.refLabel;
+    document.getElementById("lessonRefLink").href = activeLesson.refUrl || "https://darsak.gov.jo/";
+
+    renderAiChatForActiveLesson();
+    loadQuestion(0);
+    renderTeacherMessages();
+}
+
+function goBackToLessons() {
+    document.getElementById("trainingAiView").classList.remove("show");
+    document.getElementById("lessonsView").classList.add("show");
+}
+
+function loadQuestion(idx) {
+    if (!activeLesson || !activeLesson.coreQuestions.length) return;
+    activeQuestionIndex = ((idx % activeLesson.coreQuestions.length) + activeLesson.coreQuestions.length) % activeLesson.coreQuestions.length;
+    activeQuestion = activeLesson.coreQuestions[activeQuestionIndex];
+    currentBookHintIndex = 0;
+    aiHintStepIndex = 0;
+    attemptCounterForQuestion = 0;
+    stepCheckCount = 0;
+
+    document.getElementById("questionNumber").textContent = `السؤال ${activeQuestionIndex + 1} من ${activeLesson.coreQuestions.length}`;
+    document.getElementById("questionText").textContent = activeQuestion.prompt;
+    document.getElementById("solutionEditor").innerHTML = "";
+    document.getElementById("feedbackBanner").style.display = "none";
+    document.getElementById("feedbackBanner").className = "feedback-banner";
+    document.getElementById("issueCaptureBox").style.display = "none";
+    document.getElementById("errorProblemInput").value = "";
+    document.getElementById("hintBox").style.display = "none";
+    document.getElementById("hintBox").innerHTML = "";
+    document.getElementById("extraQuestionsBox").style.display = "none";
+    document.getElementById("extraQuestionsList").innerHTML = "";
+
+    const pct = Math.round(((activeQuestionIndex + 1) / activeLesson.coreQuestions.length) * 100);
+    document.getElementById("progressFill").style.width = pct + "%";
+    document.getElementById("progressText").textContent = `التقدم في الدرس: ${activeQuestionIndex + 1} / ${activeLesson.coreQuestions.length} (${pct}%)`;
+}
+
+function handleEditorInput() {
+    const banner = document.getElementById("feedbackBanner");
+    if (banner && banner.classList.contains("feedback-retry") && getSolutionText()) {
+        banner.textContent = "عدّلت حلك — اضغط «إرسال الحل» أو «التحقق من الخطوة».";
+    }
+}
+
+function formatSolutionText(cmd) {
+    document.getElementById("solutionEditor").focus();
+    document.execCommand(cmd, false, null);
+    handleEditorInput();
+}
+
+function insertSymbolInSolution(sym) {
+    document.getElementById("solutionEditor").focus();
+    document.execCommand("insertText", false, sym);
+    handleEditorInput();
+}
+
+function getSolutionText() {
+    return (document.getElementById("solutionEditor").innerText || "").trim();
+}
+
+function renderBonusQuestions() {
+    const box = document.getElementById("extraQuestionsBox");
+    const list = document.getElementById("extraQuestionsList");
+    const extras = activeQuestion.extraVerifyQuestions || [];
+    if (!extras.length) return;
+
+    list.innerHTML = extras.map((item, i) => `
+        <div class="extra-q-card">
+            <div><strong>${escapeHtml(item.q)}</strong></div>
+            <div class="extra-q-row">
+                <input id="bonusInput_${i}" type="text" class="extra-q-input" placeholder="اكتب إجابتك هنا...">
+                <button type="button" class="btn btn-green" onclick="checkBonusAnswer(${i})">تحقق</button>
+            </div>
+            <div id="bonusStatus_${i}" class="extra-q-status"></div>
+        </div>
+    `).join("");
+    box.style.display = "block";
+}
+
+function checkBonusAnswer(idx) {
+    const item = (activeQuestion.extraVerifyQuestions || [])[idx];
+    const inp = document.getElementById(`bonusInput_${idx}`);
+    const st = document.getElementById(`bonusStatus_${idx}`);
+    const studentName = (currentStudent && currentStudent.name) ? currentStudent.name.split(" ")[0] : "يا بطل";
+    if (!item || !inp || !st) return;
+
+    const ok = isSingleAnswerMatching(inp.value, item.expected);
+    if (ok) {
+        st.style.color = "#1b5e20";
+        st.textContent = `أبدعت يا ${studentName}! 🌟 إجابة صحيحة.`;
+    } else {
+        st.style.color = "#b71c1c";
+        st.textContent = `راجع إجابتك يا ${studentName} ثم جرّب مرة ثانية.`;
+    }
+}
+
+function recordStepEvaluation(isCorrect, answerText, hintsUsed, accuracyPct) {
+    const entry = {
+        id: "eval_" + Date.now(),
+        student: currentStudent ? currentStudent.name : "طالب",
+        section: currentStudent ? currentStudent.section : "أ",
+        school: currentStudent ? currentStudent.school : "",
+        lesson_id: getLessonKey(activeLesson),
+        lesson_order: activeLessonOrder,
+        lesson: activeLesson ? activeLesson.title : "",
+        question: activeQuestion ? activeQuestion.prompt : "",
+        answer_text: answerText,
+        attempt_number: attemptCounterForQuestion,
+        step_correct: isCorrect,
+        step_accuracy: accuracyPct,
+        logic_valid: isCorrect,
+        logic_score: accuracyPct,
+        hints_used: hintsUsed,
+        solved_without_hint: isCorrect && hintsUsed === 0,
+        created_at: new Date().toISOString()
+    };
+
+    try {
+        const arr = JSON.parse(localStorage.getItem(STORAGE_KEYS.stepLogs) || "[]");
+        arr.unshift(entry);
+        localStorage.setItem(STORAGE_KEYS.stepLogs, JSON.stringify(arr.slice(0, 200)));
+    } catch (_) {}
+    syncToSupabase("step_evaluations", entry);
+}
+
+function evaluateSolutionBySteps() {
+    const answerText = getSolutionText();
+    const banner = document.getElementById("feedbackBanner");
+    const studentName = (currentStudent && currentStudent.name) ? currentStudent.name.split(" ")[0] : "يا بطل";
+
+    if (!answerText) {
+        banner.className = "feedback-banner feedback-retry";
+        banner.style.display = "block";
+        banner.textContent = `اكتب حلك أولاً يا ${studentName}، ثم اضغط «إرسال الحل».`;
+        return;
+    }
+
+    attemptCounterForQuestion += 1;
+    const logicCheck = analyzeScientificLogic(answerText, activeQuestion, activeLesson);
+    const groupEval = evaluateGroupResults(answerText, activeQuestion.requiredChecks);
+    const ok = !logicCheck.hasLogicalFlaw && isSolutionCorrect(answerText, activeQuestion.requiredChecks);
+    const accuracyPct = ok ? 100 : (groupEval.totalCount > 0 ? Math.round((groupEval.matchedCount / groupEval.totalCount) * 100) : 0);
+
+    recordStepEvaluation(ok, answerText, currentBookHintIndex, accuracyPct);
+
+    if (ok) {
+        banner.className = "feedback-banner feedback-success";
+        banner.style.display = "block";
+        banner.textContent = buildSuccessPraise(attemptCounterForQuestion, currentBookHintIndex);
+        document.getElementById("issueCaptureBox").style.display = "none";
+        renderBonusQuestions();
+    } else {
+        banner.className = "feedback-banner feedback-retry";
+        banner.style.display = "block";
+        banner.textContent = buildEncouragingRetryMessage(answerText, activeQuestion, groupEval, attemptCounterForQuestion);
+        document.getElementById("issueCaptureBox").style.display = "block";
+    }
+}
+
+function submitErrorProblemAndShowHint() {
+    const problemText = document.getElementById("errorProblemInput").value.trim();
+    if (problemText) {
+        const issueEntry = {
+            id: "issue_" + Date.now(),
+            student: currentStudent ? currentStudent.name : "طالب",
+            section: currentStudent ? currentStudent.section : "أ",
+            school: currentStudent ? currentStudent.school : "",
+            lesson_id: getLessonKey(activeLesson),
+            lesson_order: activeLessonOrder,
+            lesson: activeLesson ? activeLesson.title : "",
+            question: activeQuestion ? activeQuestion.prompt : "",
+            answer_text: getSolutionText(),
+            attempt_number: attemptCounterForQuestion,
+            problem: problemText,
+            created_at: new Date().toISOString()
+        };
+        try {
+            const arr = JSON.parse(localStorage.getItem(STORAGE_KEYS.errorIssues) || "[]");
+            arr.unshift(issueEntry);
+            localStorage.setItem(STORAGE_KEYS.errorIssues, JSON.stringify(arr.slice(0, 200)));
+        } catch (_) {}
+        syncToSupabase("student_error_issues", issueEntry);
+    }
+
+    document.getElementById("errorProblemInput").value = "";
+    document.getElementById("issueCaptureBox").style.display = "none";
+    showNextBookHint();
+}
+
+function showNextBookHint() {
+    if (!activeQuestion || !activeLesson) return;
+    const hints = [
+        ...(activeQuestion.stepGuideHints || []),
+        ...(activeLesson.bookStepsTemplate || [])
+    ];
+    if (!hints.length) return;
+
+    const hintBox = document.getElementById("hintBox");
+    hintBox.style.display = "block";
+
+    const itemsToShow = hints.slice(0, Math.min(currentBookHintIndex + 1, hints.length));
+    hintBox.innerHTML = itemsToShow.map((h, i) => `
+        <div class="hint-step-item"><strong>تلميح ${i + 1}:</strong> ${escapeHtml(h)}</div>
+    `).join("");
+
+    if (currentBookHintIndex < hints.length) {
+        currentBookHintIndex++;
+    }
+
+    const logEntry = {
+        id: "hint_" + Date.now(),
+        student: currentStudent ? currentStudent.name : "طالب",
+        section: currentStudent ? currentStudent.section : "أ",
+        school: currentStudent ? currentStudent.school : "",
+        lesson_id: getLessonKey(activeLesson),
+        lesson_order: activeLessonOrder,
+        lesson: activeLesson.title,
+        question: activeQuestion.prompt,
+        hintUsed: true,
+        hints_used: currentBookHintIndex,
+        created_at: new Date().toISOString()
+    };
+    try {
+        const arr = JSON.parse(localStorage.getItem(STORAGE_KEYS.hintLogs) || "[]");
+        arr.unshift(logEntry);
+        localStorage.setItem(STORAGE_KEYS.hintLogs, JSON.stringify(arr.slice(0, 200)));
+    } catch (_) {}
+    syncToSupabase("book_hint_logs", logEntry);
+}
+
+function moveToAnotherQuestion() {
+    if (!activeLesson || !activeLesson.coreQuestions.length) return;
+    loadQuestion(activeQuestionIndex + 1);
+}
+
+function appendAiChatMessage(role, text, imgDataUrl, persistForLesson = true) {
+    const box = document.getElementById("chatMessages");
+    const div = document.createElement("div");
+    div.className = `message ${role}`;
+
+    if (imgDataUrl) {
+        const img = document.createElement("img");
+        img.src = imgDataUrl;
+        img.alt = "صورة الحل";
+        div.appendChild(img);
+    }
+
+    if (text) {
+        const span = document.createElement("div");
+        span.textContent = text;
+        div.appendChild(span);
+    }
+
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+
+    if (persistForLesson) {
+        appendMessageToLessonStore(activeLesson, {
+            role,
+            text,
+            imgDataUrl: imgDataUrl || null,
+            lesson_id: getLessonKey(activeLesson),
+            lesson_order: activeLessonOrder,
+            lesson: activeLesson ? activeLesson.title : "",
+            question: activeQuestion ? activeQuestion.prompt : "",
+            created_at: new Date().toISOString()
+        });
+    }
+}
+
+function buildGuidedAiReply(studentQuery) {
+    const studentName = (currentStudent && currentStudent.name) ? currentStudent.name.split(" ")[0] : "يا بطل";
+    const logicCheck = analyzeScientificLogic(studentQuery, activeQuestion, activeLesson);
+    const checkRes = (activeQuestion && activeQuestion.requiredChecks)
+        ? evaluateGroupResults(studentQuery, activeQuestion.requiredChecks)
+        : { matchedCount: 0, totalCount: 0 };
+
+    if (logicCheck.hasLogicalFlaw && logicCheck.scientificFeedback) {
+        return `ملاحظة يا ${studentName}: ${logicCheck.scientificFeedback}`;
+    }
+
+    if (activeQuestion && isSolutionCorrect(studentQuery, activeQuestion.requiredChecks)) {
+        return `ممتاز يا ${studentName}! 🌟 إجابتك صحيحة.`;
+    }
+
+    if (checkRes.matchedCount > 0) {
+        return `أحسنت يا ${studentName}! 👏 هذا الجزء صحيح.`;
+    }
+
+    return `اكتب مشكلتك في الدرس أو إجابتك يا ${studentName} لنحلها سوا.`;
+}
+
+function saveAiChatRecord(userMessage, aiReply, isHint) {
+    const record = {
+        id: "aichat_" + Date.now(),
+        student: currentStudent ? currentStudent.name : "طالب",
+        section: currentStudent ? currentStudent.section : "أ",
+        school: currentStudent ? currentStudent.school : "",
+        lesson_id: getLessonKey(activeLesson),
+        lesson_order: activeLessonOrder,
+        lesson: activeLesson ? activeLesson.title : "",
+        question: activeQuestion ? activeQuestion.prompt : "",
+        user_message: userMessage,
+        ai_reply: aiReply,
+        hint_used: isHint,
+        hints_count: aiHintStepIndex,
+        created_at: new Date().toISOString()
+    };
+    try {
+        const arr = JSON.parse(localStorage.getItem(STORAGE_KEYS.aiChats) || "[]");
+        arr.unshift(record);
+        localStorage.setItem(STORAGE_KEYS.aiChats, JSON.stringify(arr.slice(0, 300)));
+    } catch (_) {}
+    syncToSupabase("student_ai_chats", record);
+}
+
+function sendGuidedMessage() {
+    const input = document.getElementById("chatInput");
+    const text = (input.value || "").trim();
+    if (!text) return;
+
+    appendAiChatMessage("student", text, null, true);
+    input.value = "";
+
+    const reply = buildGuidedAiReply(text);
+    setTimeout(() => {
+        appendAiChatMessage("ai", reply, null, true);
+        saveAiChatRecord(text, reply, true);
+    }, 200);
+}
+
+function handleAiChatKeydown(e) {
+    if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendGuidedMessage();
+    }
+}
+
+function triggerSolutionPhotoCapture() {
+    const fileInput = document.getElementById("solutionPhotoInput");
+    if (fileInput) fileInput.click();
+}
+
+function handleSolutionPhotoCaptured(event) {
+    const file = event.target && event.target.files && event.target.files[0];
+    if (!file) return;
+
+    const studentName = (currentStudent && currentStudent.name) ? currentStudent.name.split(" ")[0] : "يا بطل";
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const imgUrl = e.target.result;
+        appendAiChatMessage("student", `أرسلت صورة الحل (${file.name})`, imgUrl, true);
+
+        const guideMsg = `تم استلام صورة الحل يا ${studentName} (${file.name}).`;
+
+        setTimeout(() => {
+            appendAiChatMessage("ai", guideMsg, null, true);
+            saveAiChatRecord(`صورة حل: ${file.name}`, guideMsg, true);
+        }, 250);
+    };
+    reader.readAsDataURL(file);
+    event.target.value = "";
+}
+
+function renderTeacherMessages() {
+    const box = document.getElementById("waChatMessages");
+    if (!box) return;
+
+    let msgs = [];
+    try {
+        msgs = JSON.parse(localStorage.getItem(STORAGE_KEYS.messages) || "[]");
+    } catch (_) {
+        msgs = [];
+    }
+
+    if (!msgs.length) {
+        box.innerHTML = `<div style="text-align:center; color:#777; padding:30px;">لا توجد رسائل بعد. ابدأ بالتواصل مع معلم الرياضيات.</div>`;
+        return;
+    }
+
+    box.innerHTML = msgs.slice().reverse().map(m => {
+        const isMe = (m.sender_role || m.sender) !== "teacher";
+        const author = isMe ? (m.student || (currentStudent && currentStudent.name) || "أنا") : (m.teacher_name || "المعلم");
+        return `
+            <div class="wa-msg ${isMe ? "me" : "teacher"}">
+                <div>${escapeHtml(m.text || m.message || "")}</div>
+                <div class="wa-meta">${escapeHtml(author)} • ${formatTimeArabic(m.created_at || m.createdAt)}</div>
+            </div>
+        `;
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+}
+
+function sendTeacherChatMessage() {
+    const input = document.getElementById("waChatInput");
+    const text = (input.value || "").trim();
+    if (!text) return;
+
+    const msgObj = {
+        id: "smsg_" + Date.now(),
+        subject: "math",
+        sender: "student",
+        sender_role: "student",
+        student: currentStudent ? currentStudent.name : "طالب",
+        section: currentStudent ? currentStudent.section : "أ",
+        school: currentStudent ? currentStudent.school : "",
+        lesson_id: getLessonKey(activeLesson),
+        lesson_order: activeLessonOrder,
+        lesson: activeLesson ? activeLesson.title : "",
+        text,
+        created_at: new Date().toISOString()
+    };
+
+    try {
+        const arr = JSON.parse(localStorage.getItem(STORAGE_KEYS.messages) || "[]");
+        arr.unshift(msgObj);
+        localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(arr.slice(0, 200)));
+    } catch (_) {}
+
+    syncToSupabase("teacher_student_messages", msgObj);
+    input.value = "";
+    renderTeacherMessages();
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+    try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.session) || "null");
+        if (saved && saved.name) {
+            currentStudent = saved;
+            applyStudentSession();
+            return;
+        }
+    } catch (_) {}
+    renderLessonsCards();
+});
+</script>
+</body>
+</html>

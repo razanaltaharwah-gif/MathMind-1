@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MathMind AI - صفحة مدير المدرسة</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="supabase.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+body { background: linear-gradient(135deg, #fff8df, #ffe082, #fff4c2); color: #333; direction: rtl; text-align: right; min-height: 100vh; }
+body.locked { overflow: hidden; }
+
+.principal-access-gate {
+    position: fixed; inset: 0; z-index: 5000;
+    background: linear-gradient(135deg, #fff8df, #ffe082, #fff4c2);
+    display: flex; align-items: center; justify-content: center; padding: 25px;
+}
+.principal-access-gate.hidden { display: none !important; }
+.access-card {
+    width: 100%; max-width: 500px; background: white; border-radius: 28px;
+    padding: 35px 28px; text-align: center; box-shadow: 0 15px 45px rgba(0,0,0,.18); border-top: 7px solid #b71c1c;
+}
+.access-logo { font-size: 55px; margin-bottom: 10px; }
+.access-card h1 { color: #b71c1c; margin-bottom: 8px; }
+.access-card p { color: #666; line-height: 1.8; margin-bottom: 20px; font-size: 15px; }
+.form-step { text-align: right; margin-bottom: 15px; }
+.form-step label { display: block; margin-bottom: 6px; font-weight: bold; color: #333; font-size: 14px; }
+.input { width: 100%; padding: 12px 15px; border: 2px solid #ddd; border-radius: 12px; font-size: 15px; outline: none; transition: .2s; background: #fff; }
+.input:focus { border-color: #b71c1c; }
+
+.btn { padding: 10px 16px; border: none; border-radius: 14px; font-size: 14px; font-weight: bold; cursor: pointer; transition: .2s; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-primary { background: #b71c1c; color: white; }
+.btn-primary:hover { background: #961515; }
+.btn-yellow { background: #f0c419; color: #333; }
+.btn-yellow:hover { background: #dcb00f; }
+.btn-green { background: #2e7d32; color: white; }
+.btn-green:hover { background: #1b5e20; }
+.btn-light { background: #eee; color: #333; }
+.btn-light:hover { background: #ddd; }
+.full-btn { width: 100%; }
+.access-error { color: #b71c1c; background: #ffebee; padding: 12px; border-radius: 12px; margin-top: 15px; display: none; font-weight: bold; font-size: 13px; }
+
+.menu-button {
+    position: fixed; top: 22px; right: 22px; z-index: 1000; width: 52px; height: 52px; border: none; border-radius: 16px; background: #b71c1c; color: white; font-size: 25px; cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,.18);
+}
+.side-menu {
+    position: fixed; top: 0; right: -330px; width: 310px; max-width: 85vw; height: 100vh; background: white; z-index: 999; padding: 90px 22px 25px; box-shadow: -10px 0 30px rgba(0,0,0,.15); transition: .3s; overflow-y: auto;
+}
+.side-menu.open { right: 0; }
+.menu-title { font-size: 22px; font-weight: bold; color: #b71c1c; margin-bottom: 25px; }
+.menu-item {
+    width: 100%; border: none; background: #fff8df; border-right: 5px solid #d32f2f; padding: 16px; border-radius: 16px; margin-bottom: 12px; text-align: right; font-size: 16px; font-weight: bold; cursor: pointer; transition: .2s;
+}
+.menu-item:hover { transform: translateX(-3px); background: #fff1b8; }
+.menu-close { width: 100%; margin-top: 15px; }
+.menu-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 998; display: none; }
+.menu-overlay.show { display: block; }
+
+.container { max-width: 1250px; margin: 0 auto; padding: 25px; }
+.header { background: white; border-radius: 20px; padding: 20px 25px; box-shadow: 0 5px 20px rgba(0,0,0,.06); margin-bottom: 25px; }
+.header-box { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 15px; }
+.logo { display: flex; align-items: center; gap: 15px; }
+.logo-icon { font-size: 40px; }
+.logo-text strong { display: block; font-size: 20px; color: #b71c1c; }
+.logo-text span { font-size: 14px; color: #666; }
+.header-badge { background: #fff8df; border: 2px solid #f0c419; padding: 8px 16px; border-radius: 12px; font-weight: bold; color: #7a5600; }
+
+.selected-grade-display-box {
+    background: linear-gradient(135deg, #fff8df, #ffffff);
+    border: 3px solid #f0c419; border-radius: 20px; padding: 18px 24px; text-align: center; margin-bottom: 22px; box-shadow: 0 6px 20px rgba(240, 196, 25, 0.2);
+}
+.selected-grade-display-box h2 { color: #b71c1c; font-weight: 800; margin: 0; font-size: 20px; }
+
+.stats-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px;
+}
+.stat-card {
+    background: white; border-radius: 18px; padding: 18px 20px; box-shadow: 0 6px 20px rgba(0,0,0,.06);
+    border-top: 5px solid #f0c419;
+}
+.stat-num { font-size: 26px; font-weight: bold; color: #b71c1c; }
+.stat-label { font-size: 14px; color: #666; margin-top: 4px; }
+
+.tabs-bar {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px;
+}
+.tab-card {
+    background: white; border-radius: 18px; padding: 15px 16px; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,.06); border-top: 5px solid #f0c419; transition: .2s;
+    display: flex; align-items: center; gap: 10px;
+}
+.tab-card:hover { transform: translateY(-3px); }
+.tab-card.active { border-top-color: #b71c1c; background: #fffdf5; box-shadow: 0 10px 26px rgba(183, 28, 28, 0.14); }
+.tab-icon { font-size: 24px; }
+.tab-title { font-weight: bold; color: #b71c1c; font-size: 15px; }
+.tab-sub { font-size: 12px; color: #666; margin-top: 3px; }
+
+.panel-view { display: none; }
+.panel-view.show { display: block; }
+
+.content-box { background: white; border-radius: 22px; padding: 25px; box-shadow: 0 8px 25px rgba(0,0,0,.06); margin-bottom: 24px; }
+.section-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.section-heading { color: #b71c1c; font-size: 19px; margin: 0; }
+
+.filter-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; align-items: center; }
+.filter-row .input { max-width: 280px; }
+
+.table-wrap { overflow-x: auto; border-radius: 16px; border: 1.5px solid #ffe082; background: #fffdf7; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.data-table th { background: #fff8df; color: #b71c1c; padding: 12px 14px; text-align: right; border-bottom: 2px solid #f0c419; }
+.data-table td { padding: 12px 14px; border-bottom: 1px solid #f3e5ab; }
+.data-table tr:last-child td { border-bottom: none; }
+
+.chart-box { position: relative; min-height: 330px; background: #fffdf7; border: 1.5px solid #ffe082; border-radius: 18px; padding: 16px; }
+
+.chat-box {
+    background: #efeae2; border-radius: 18px; padding: 16px;
+    height: 320px; overflow-y: auto; margin: 14px 0; border: 1px solid #ddd;
+}
+.chat-msg {
+    max-width: 82%; padding: 11px 15px; border-radius: 14px;
+    margin-bottom: 10px; line-height: 1.75; font-size: 14px;
+}
+.chat-msg.parent { background: #ffffff; margin-left: auto; }
+.chat-msg.principal { background: #d9fdd3; margin-right: auto; }
+.chat-meta { font-size: 11px; color: #667781; margin-top: 4px; }
+
+.chat-input-row { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+.chat-input { flex: 1; min-width: 180px; min-height: 56px; resize: none; }
+
+.records-list { margin-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+.record-card {
+    background: #fffdf7; border: 1.5px solid #ffe082; border-right: 5px solid #b71c1c;
+    border-radius: 16px; padding: 16px 18px;
+}
+.record-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.record-badge {
+    background: #fff3e0; color: #e65100; border: 1px solid #ffb74d;
+    padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: bold;
+}
+.status-pill {
+    background: #fff8df; color: #7a5600; border: 1px solid #f0c419;
+    padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: bold;
+}
+.record-time { font-size: 12px; color: #777; }
+.record-body { font-size: 14px; line-height: 1.8; color: #333; }
+.record-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.reply-box-inline {
+    margin-top: 10px; padding: 10px 12px; background: #e8f5e9; border-radius: 12px;
+    font-size: 13px; color: #1b5e20; line-height: 1.7;
+}
+
+.footer { text-align: center; padding: 20px; color: #777; font-size: 14px; }
+.hidden { display: none !important; }
+
+@media(max-width: 1050px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media(max-width: 900px) { .tabs-bar { grid-template-columns: 1fr; } }
+@media(max-width: 650px) { .stats-grid { grid-template-columns: 1fr; } .chat-input-row { flex-direction: column; } .chat-box { height: 250px; } }
+</style>
+</head>
+<body class="locked">
+
+<!-- بوابة دخول مدير المدرسة -->
+<div id="principalAccessGate" class="principal-access-gate">
+    <div class="access-card">
+        <div class="access-logo">🏫</div>
+        <h1>MathMind AI</h1>
+        <p>صفحة مدير المدرسة • متابعة تطورات الشُعب ومقارنة المعلمين ومحادثات وشكاوى أولياء الأمور</p>
+
+        <div class="form-step">
+            <label>اختر المدرسة</label>
+            <select id="prinRegSchool" class="input">
+                <option value="">-- اختر المدرسة --</option>
+            </select>
+        </div>
+
+        <div class="form-step">
+            <label>اسم مدير المدرسة</label>
+            <input id="prinRegName" class="input" type="text" placeholder="اكتب اسم مدير المدرسة">
+        </div>
+
+        <button type="button" class="btn btn-primary full-btn" style="margin-top:8px;" onclick="registerPrincipalSession()">دخول إلى الصفحة</button>
+        <div id="principalAccessError" class="access-error">يرجى اختيار المدرسة وكتابة اسم مدير المدرسة.</div>
+    </div>
+</div>
+
+<!-- القائمة الجانبية -->
+<button type="button" class="menu-button" onclick="toggleMenu()" aria-label="القائمة">☰</button>
+<div id="menuOverlay" class="menu-overlay" onclick="closeMenu()"></div>
+<aside id="sideMenu" class="side-menu">
+    <div class="menu-title">إدارة المدرسة</div>
+    <button type="button" class="menu-item" onclick="switchPrincipalTab('sectionsComparisonPanel')">📈 تطورات الشُعب ومقارنة المعلمين</button>
+    <button type="button" class="menu-item" onclick="switchPrincipalTab('parentTeacherMsgsPanel')">👨‍👩‍👧 محادثات أولياء الأمور مع المعلمين</button>
+    <button type="button" class="menu-item" onclick="switchPrincipalTab('parentComplaintsPanel')">🚨 شكاوى وملاحظات أولياء الأمور</button>
+    <button type="button" class="menu-item" onclick="switchPrincipalTab('parentMessagesPanel')">💬 رسائل أولياء الأمور للإدارة</button>
+    <button type="button" class="menu-item" onclick="switchPrincipalTab('complaintsReviewPanel')">📝 شكاوى وملاحظات المعلمين</button>
+    <button type="button" class="menu-item" onclick="refreshAllPrincipalData()">🔄 تحديث البيانات</button>
+    <button type="button" class="menu-item" style="background:#ffebee; border-right-color:#b71c1c; color:#b71c1c;" onclick="logoutPrincipal()">تسجيل خروج</button>
+    <button type="button" class="btn btn-light full-btn menu-close" onclick="closeMenu()">إغلاق</button>
+</aside>
+
+<div class="container">
+    <header class="header">
+        <div class="header-box">
+            <div class="logo">
+                <div class="logo-icon">📐</div>
+                <div class="logo-text">
+                    <strong>MathMind AI • مدير المدرسة</strong>
+                    <span id="principalSchoolSub">المتابعة الإدارية وتطورات الشُعب</span>
+                </div>
+            </div>
+            <div class="header-badge" id="principalBadgeText">مدير المدرسة</div>
+        </div>
+    </header>
+
+    <div class="selected-grade-display-box">
+        <h2 id="principalBannerTitle">لوحة متابعة إدارة المدرسة</h2>
+    </div>
+
+    <!-- بطاقات الإحصاء السريع -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-num" id="statParentTeacherMsgsCount">0</div>
+            <div class="stat-label">محادثات أولياء الأمور مع المعلمين</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-num" id="statParentFeedbackCount">0</div>
+            <div class="stat-label">شكاوى وملاحظات أولياء الأمور</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-num" id="statComplaintsCount">0</div>
+            <div class="stat-label">إجمالي الشكاوى والملاحظات</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-num" id="statOpenComplaintsCount">0</div>
+            <div class="stat-label">قيد المتابعة</div>
+        </div>
+    </div>
+
+    <!-- تبويبات الصفحة -->
+    <div class="tabs-bar">
+        <div id="tabBtn_sectionsComparisonPanel" class="tab-card active" onclick="switchPrincipalTab('sectionsComparisonPanel')">
+            <div class="tab-icon">📈</div>
+            <div>
+                <div class="tab-title">تطورات الشُعب ومقارنة المعلمين</div>
+                <div class="tab-sub">تقدم الشُعب ومنحنيات مقارنة أداء المعلمين</div>
+            </div>
+        </div>
+        <div id="tabBtn_parentTeacherMsgsPanel" class="tab-card" onclick="switchPrincipalTab('parentTeacherMsgsPanel')">
+            <div class="tab-icon">👨‍👩‍👧</div>
+            <div>
+                <div class="tab-title">محادثات أولياء الأمور مع المعلمين</div>
+                <div class="tab-sub">متابعة الرسائل الواردة للمعلمين</div>
+            </div>
+        </div>
+        <div id="tabBtn_parentComplaintsPanel" class="tab-card" onclick="switchPrincipalTab('parentComplaintsPanel')">
+            <div class="tab-icon">🚨</div>
+            <div>
+                <div class="tab-title">شكاوى وملاحظات أولياء الأمور</div>
+                <div class="tab-sub">استعراض شكاوى وملاحظات أولياء الأمور والرد عليها</div>
+            </div>
+        </div>
+        <div id="tabBtn_parentMessagesPanel" class="tab-card" onclick="switchPrincipalTab('parentMessagesPanel')">
+            <div class="tab-icon">💬</div>
+            <div>
+                <div class="tab-title">رسائل أولياء الأمور للإدارة</div>
+                <div class="tab-sub">استعراض الرسائل والرد عليها</div>
+            </div>
+        </div>
+        <div id="tabBtn_complaintsReviewPanel" class="tab-card" onclick="switchPrincipalTab('complaintsReviewPanel')">
+            <div class="tab-icon">📝</div>
+            <div>
+                <div class="tab-title">شكاوى وملاحظات المعلمين</div>
+                <div class="tab-sub">متابعة الشكاوى وتحديث حالتها</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. تطورات الشُعب للمعلم + مقارنة بين المعلمين بمنحنيات بيانية -->
+    <section id="sectionsComparisonPanel" class="panel-view show">
+        <div class="content-box">
+            <div class="section-top">
+                <h3 class="section-heading">تطورات الشُعب للمعلم</h3>
+                <button type="button" class="btn btn-light" onclick="refreshAllPrincipalData()">تحديث</button>
+            </div>
+
+            <div class="filter-row">
+                <select id="schoolFilterSelect" class="input" onchange="refreshAllPrincipalData()">
+                    <option value="">كل المدارس المعتمدة</option>
+                </select>
+
+                <input id="teacherProgressFilterInput" class="input" type="text" placeholder="تصفية باسم المعلم..." oninput="renderSectionsProgressAndChart()">
+            </div>
+
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>المعلم</th>
+                            <th>المدرسة</th>
+                            <th>الشعبة</th>
+                            <th>عدد التقييمات</th>
+                            <th>متوسط الدقة (%)</th>
+                            <th>نسبة الإنجاز الصحيح (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sectionsProgressTbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="content-box">
+            <div class="section-top">
+                <h3 class="section-heading">مقارنة أداء المعلمين (منحنيات بيانية)</h3>
+            </div>
+            <div class="chart-box">
+                <canvas id="teachersComparisonChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. محادثات أولياء الأمور مع المعلمين -->
+    <section id="parentTeacherMsgsPanel" class="panel-view">
+        <div class="content-box">
+            <div class="section-top">
+                <h3 class="section-heading">محادثات أولياء الأمور مع المعلمين</h3>
+                <input id="filterParentTeacherMsgInput" class="input" style="max-width:260px;" type="text" placeholder="بحث باسم المعلم أو ولي الأمر..." oninput="renderParentTeacherMessagesAtPrincipal()">
+            </div>
+            <div id="principalParentTeacherMsgsList" class="records-list"></div>
+        </div>
+    </section>
+
+    <!-- 3. شكاوى وملاحظات أولياء الأمور -->
+    <section id="parentComplaintsPanel" class="panel-view">
+        <div class="content-box">
+            <div class="section-top">
+                <h3 class="section-heading">شكاوى وملاحظات أولياء الأمور</h3>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <select id="parentFeedbackFilterSelect" class="input" style="max-width:200px;" onchange="renderParentFeedbacksAtPrincipal()">
+                        <option value="الكل">عرض الكل</option>
+                        <option value="شكوى">الشكاوى فقط</option>
+                        <option value="ملاحظة">الملاحظات فقط</option>
+                    </select>
+                    <input id="parentFeedbackSearchInput" class="input" style="max-width:240px;" type="text" placeholder="بحث باسم ولي الأمر أو الطالب..." oninput="renderParentFeedbacksAtPrincipal()">
+                </div>
+            </div>
+            <div id="principalParentFeedbacksList" class="records-list"></div>
+        </div>
+    </section>
+
+    <!-- 4. رسائل أولياء الأمور للإدارة -->
+    <section id="parentMessagesPanel" class="panel-view">
+        <div class="content-box">
+            <div class="section-top">
+                <h3 class="section-heading">رسائل أولياء الأمور للإدارة</h3>
+                <button type="button" class="btn btn-light" onclick="refreshAllPrincipalData()">تحديث</button>
+            </div>
+
+            <div id="principalParentChatBox" class="chat-box"></div>
+
+            <div class="form-step">
+                <label>الرد على ولي الأمر (اختياري تحديد الاسم)</label>
+                <input id="replyParentNameInput" class="input" type="text" placeholder="اسم ولي الأمر المرسل إليه الرد">
+            </div>
+
+            <div class="chat-input-row">
+                <textarea id="principalReplyInput" class="input chat-input" placeholder="اكتب رد مدير المدرسة..."></textarea>
+                <button type="button" class="btn btn-green" onclick="sendPrincipalReply()">إرسال الرد</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. شكاوى وملاحظات المعلمين -->
+    <section id="complaintsReviewPanel" class="panel-view">
+        <div class="content-box">
+            <div class="section-top">
+                <h3 class="section-heading">شكاوى وملاحظات المعلمين</h3>
+                <select id="complaintFilterSelect" class="input" style="max-width:220px;" onchange="renderPrincipalComplaints()">
+                    <option value="الكل">عرض الكل</option>
+                    <option value="شكوى">الشكاوى فقط</option>
+                    <option value="ملاحظة">الملاحظات فقط</option>
+                </select>
+            </div>
+
+            <div id="principalComplaintsList" class="records-list"></div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <p>MathMind AI © 2026 • صفحة مدير المدرسة</p>
+    </footer>
+</div>
+
+<script>
+const PRINCIPAL_STORAGE = {
+    session: "mathmind_principal_session_v1",
+    complaints: "mathmind_parent_complaints_v1"
+};
+
+let currentPrincipal = null;
+let teachersChartInstance = null;
+let cachedSectionRowsSource = [];
+let cachedParentTeacherMsgs = [];
+let cachedParentFeedbacks = [];
+let cachedPrincipalChats = [];
+
+function escapeHtml(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function formatTimeArabic(iso) {
+    try {
+        return new Date(iso || Date.now()).toLocaleTimeString("ar-JO", { hour: "2-digit", minute: "2-digit" });
+    } catch (_) {
+        return "";
+    }
+}
+
+function readJsonList(key) {
+    try {
+        const data = JSON.parse(localStorage.getItem(key) || "[]");
+        return Array.isArray(data) ? data : [];
+    } catch (_) {
+        return [];
+    }
+}
+
+function writeJsonList(key, list) {
+    try {
+        localStorage.setItem(key, JSON.stringify(list));
+    } catch (_) {}
+}
+
+function toggleMenu() {
+    document.getElementById("sideMenu").classList.toggle("open");
+    document.getElementById("menuOverlay").classList.toggle("show");
+}
+
+function closeMenu() {
+    document.getElementById("sideMenu").classList.remove("open");
+    document.getElementById("menuOverlay").classList.remove("show");
+}
+
+async function populateApprovedSchools() {
+    const gateSelect = document.getElementById("prinRegSchool");
+    const filterSelect = document.getElementById("schoolFilterSelect");
+    const fallback = typeof MM_DEFAULT_SCHOOLS !== "undefined" ? MM_DEFAULT_SCHOOLS : [];
+    let schools = fallback;
+
+    if (typeof loadApprovedSchoolsFromSupabase === "function") {
+        const res = await loadApprovedSchoolsFromSupabase();
+        if (Array.isArray(res?.data) && res.data.length) {
+            schools = res.data;
+        }
+    }
+
+    if (gateSelect) {
+        const prev = gateSelect.value;
+        gateSelect.innerHTML = `<option value="">-- اختر المدرسة --</option>` +
+            schools.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+        if (prev) gateSelect.value = prev;
+    }
+
+    if (filterSelect) {
+        const prevFilter = filterSelect.value;
+        filterSelect.innerHTML = `<option value="">كل المدارس المعتمدة</option>` +
+            schools.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+        if (prevFilter) filterSelect.value = prevFilter;
+    }
+}
+
+function registerPrincipalSession() {
+    const school = document.getElementById("prinRegSchool").value.trim();
+    const principalName = document.getElementById("prinRegName").value.trim();
+    const errBox = document.getElementById("principalAccessError");
+
+    if (!school || !principalName) {
+        errBox.style.display = "block";
+        return;
+    }
+    errBox.style.display = "none";
+
+    currentPrincipal = { school, principalName };
+    localStorage.setItem(PRINCIPAL_STORAGE.session, JSON.stringify(currentPrincipal));
+    applyPrincipalSession();
+}
+
+function applyPrincipalSession() {
+    document.body.classList.remove("locked");
+    document.getElementById("principalAccessGate").classList.add("hidden");
+    document.getElementById("principalBadgeText").textContent = currentPrincipal.principalName;
+    document.getElementById("principalSchoolSub").textContent = currentPrincipal.school;
+    document.getElementById("principalBannerTitle").textContent = `${currentPrincipal.school} • متابعة الإدارة`;
+    const filterSel = document.getElementById("schoolFilterSelect");
+    if (filterSel && !filterSel.value) {
+        filterSel.value = currentPrincipal.school;
+    }
+    refreshAllPrincipalData();
+}
+
+function logoutPrincipal() {
+    localStorage.removeItem(PRINCIPAL_STORAGE.session);
+    currentPrincipal = null;
+    document.body.classList.add("locked");
+    document.getElementById("principalAccessGate").classList.remove("hidden");
+    closeMenu();
+}
+
+function switchPrincipalTab(panelId) {
+    ["sectionsComparisonPanel", "parentTeacherMsgsPanel", "parentComplaintsPanel", "parentMessagesPanel", "complaintsReviewPanel"].forEach(id => {
+        const panel = document.getElementById(id);
+        const btn = document.getElementById("tabBtn_" + id);
+        if (panel) panel.classList.toggle("show", id === panelId);
+        if (btn) btn.classList.toggle("active", id === panelId);
+    });
+    if (panelId === "sectionsComparisonPanel") {
+        renderSectionsProgressAndChart();
+    }
+    closeMenu();
+}
+
+function buildSectionProgressRows() {
+    const schoolFilter = document.getElementById("schoolFilterSelect").value.trim();
+    const teacherFilter = document.getElementById("teacherProgressFilterInput").value.trim().toLowerCase();
+    const evals = cachedSectionRowsSource;
+    const parentMsgs = cachedParentTeacherMsgs;
+
+    const groups = new Map();
+
+    evals.forEach(ev => {
+        const school = ev.school || (currentPrincipal && currentPrincipal.school) || "مدرسة الأمل الأساسية المختلطة";
+        const section = ev.section || "أ";
+        const teacher = ev.teacher || ev.teacher_name || "معلم الرياضيات";
+        if (schoolFilter && school !== schoolFilter) return;
+        if (teacherFilter && !teacher.toLowerCase().includes(teacherFilter)) return;
+
+        const key = `${school}__${teacher}__${section}`;
+        if (!groups.has(key)) {
+            groups.set(key, {
+                teacher,
+                school,
+                section,
+                totalCount: 0,
+                correctCount: 0,
+                accuracySum: 0
+            });
+        }
+        const g = groups.get(key);
+        g.totalCount += 1;
+        if (ev.step_correct) g.correctCount += 1;
+        g.accuracySum += Number(ev.step_accuracy || (ev.step_correct ? 100 : 0));
+    });
+
+    parentMsgs.forEach(m => {
+        const school = m.school || (currentPrincipal && currentPrincipal.school) || "مدرسة الأمل الأساسية المختلطة";
+        const teacher = m.teacher || m.teacher_name || "المعلم";
+        const section = m.section || "عام";
+        if (schoolFilter && school !== schoolFilter) return;
+        if (teacherFilter && !teacher.toLowerCase().includes(teacherFilter)) return;
+
+        const key = `${school}__${teacher}__${section}`;
+        if (!groups.has(key)) {
+            groups.set(key, {
+                teacher,
+                school,
+                section,
+                totalCount: 0,
+                correctCount: 0,
+                accuracySum: 0
+            });
+        }
+    });
+
+    return Array.from(groups.values()).map(g => {
+        const avgAccuracy = g.totalCount > 0 ? Math.round(g.accuracySum / g.totalCount) : 0;
+        const completionPct = g.totalCount > 0 ? Math.round((g.correctCount / g.totalCount) * 100) : 0;
+        return {
+            ...g,
+            avgAccuracy,
+            completionPct
+        };
+    });
+}
+
+function renderSectionsProgressAndChart() {
+    const tbody = document.getElementById("sectionsProgressTbody");
+    const rows = buildSectionProgressRows();
+
+    if (tbody) {
+        if (!rows.length) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#777; padding:24px;">لا توجد بيانات تطورات شُعب مسجلة لهذه المدرسة بعد.</td></tr>`;
+        } else {
+            tbody.innerHTML = rows.map(r => `
+                <tr>
+                    <td><strong>${escapeHtml(r.teacher)}</strong></td>
+                    <td>${escapeHtml(r.school)}</td>
+                    <td>الشعبة ${escapeHtml(r.section)}</td>
+                    <td>${r.totalCount}</td>
+                    <td>${r.avgAccuracy}%</td>
+                    <td>${r.completionPct}%</td>
+                </tr>
+            `).join("");
+        }
+    }
+
+    const byTeacher = new Map();
+    rows.forEach(r => {
+        if (!byTeacher.has(r.teacher)) {
+            byTeacher.set(r.teacher, { sumAcc: 0, sumComp: 0, count: 0 });
+        }
+        const t = byTeacher.get(r.teacher);
+        t.sumAcc += r.avgAccuracy;
+        t.sumComp += r.completionPct;
+        t.count += 1;
+    });
+
+    const labels = Array.from(byTeacher.keys());
+    const avgAccuracySeries = labels.map(name => {
+        const item = byTeacher.get(name);
+        return item.count ? Math.round(item.sumAcc / item.count) : 0;
+    });
+    const completionSeries = labels.map(name => {
+        const item = byTeacher.get(name);
+        return item.count ? Math.round(item.sumComp / item.count) : 0;
+    });
+
+    const canvas = document.getElementById("teachersComparisonChart");
+    if (!canvas || typeof Chart === "undefined") return;
+
+    if (teachersChartInstance) {
+        teachersChartInstance.destroy();
+    }
+
+    teachersChartInstance = new Chart(canvas.getContext("2d"), {
+        type: "line",
+        data: {
+            labels: labels.length ? labels : ["لا توجد بيانات"],
+            datasets: [
+                {
+                    label: "منحنى متوسط الدقة (%)",
+                    data: labels.length ? avgAccuracySeries : [0],
+                    borderColor: "#b71c1c",
+                    backgroundColor: "rgba(183, 28, 28, 0.14)",
+                    borderWidth: 3,
+                    tension: 0.4,
+                    fill: true,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    pointBackgroundColor: "#b71c1c"
+                },
+                {
+                    label: "منحنى نسبة الإنجاز الصحيح (%)",
+                    data: labels.length ? completionSeries : [0],
+                    borderColor: "#d99b00",
+                    backgroundColor: "rgba(240, 196, 25, 0.18)",
+                    borderWidth: 3,
+                    tension: 0.4,
+                    fill: true,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    pointBackgroundColor: "#f0c419"
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: "index",
+                intersect: false
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+}
+
+function renderParentTeacherMessagesAtPrincipal() {
+    const box = document.getElementById("principalParentTeacherMsgsList");
+    const filterTxt = document.getElementById("filterParentTeacherMsgInput").value.trim().toLowerCase();
+    const schoolFilter = document.getElementById("schoolFilterSelect").value.trim();
+    if (!box) return;
+
+    const list = cachedParentTeacherMsgs.filter(m => {
+        const isParentMsg = m.sender_role === "parent" || m.sender === "parent" || Boolean(m.parent_name);
+        if (!isParentMsg) return false;
+        if (schoolFilter && m.school && m.school !== schoolFilter) return false;
+        if (!filterTxt) return true;
+        const hay = `${m.teacher || ""} ${m.teacher_name || ""} ${m.parent_name || ""} ${m.student_info || ""} ${m.text || m.message || ""}`.toLowerCase();
+        return hay.includes(filterTxt);
+    });
+
+    if (!list.length) {
+        box.innerHTML = `<div style="text-align:center; color:#777; padding:26px;">لا توجد محادثات بين أولياء الأمور والمعلمين بعد.</div>`;
+        return;
+    }
+
+    box.innerHTML = list.map(m => `
+        <div class="record-card">
+            <div class="record-top">
+                <div>
+                    <span class="record-badge">إلى المعلم: ${escapeHtml(m.teacher || m.teacher_name || "-")}</span>
+                    <strong style="color:#b71c1c; margin-right:8px;">ولي الأمر: ${escapeHtml(m.parent_name || "ولي الأمر")}</strong>
+                </div>
+                <span class="record-time">${escapeHtml(m.school || "")} • ${formatTimeArabic(m.created_at)}</span>
+            </div>
+            <div class="record-body">
+                <div><strong>الطالب:</strong> ${escapeHtml(m.student_info || m.student || "-")}</div>
+                <p style="margin-top:6px;">${escapeHtml(m.text || m.message || "")}</p>
+            </div>
+        </div>
+    `).join("");
+}
+
+async function setParentFeedbackStatus(id, newStatus) {
+    if (typeof updatePrincipalFeedbackInSupabase === "function") {
+        await updatePrincipalFeedbackInSupabase(id, { status: newStatus });
+    }
+    await refreshAllPrincipalData();
+}
+
+async function saveParentFeedbackReply(id) {
+    const inp = document.getElementById("pfReplyInput_" + id);
+    if (!inp) return;
+    const replyText = inp.value.trim();
+    if (!replyText) return;
+
+    if (typeof updatePrincipalFeedbackInSupabase === "function") {
+        await updatePrincipalFeedbackInSupabase(id, {
+            principal_note: replyText,
+            status: "تمت المراجعة"
+        });
+    }
+    inp.value = "";
+    await refreshAllPrincipalData();
+}
+
+function renderParentFeedbacksAtPrincipal() {
+    const box = document.getElementById("principalParentFeedbacksList");
+    const typeFilter = document.getElementById("parentFeedbackFilterSelect").value;
+    const searchTxt = document.getElementById("parentFeedbackSearchInput").value.trim().toLowerCase();
+    const schoolFilter = document.getElementById("schoolFilterSelect").value.trim();
+    if (!box) return;
+
+    const list = cachedParentFeedbacks.filter(item => {
+        if (schoolFilter && item.school && item.school !== schoolFilter) return false;
+        if (typeFilter !== "الكل" && item.type !== typeFilter) return false;
+        if (!searchTxt) return true;
+        const hay = `${item.parent_name || ""} ${item.student_info || ""} ${item.title || ""} ${item.details || ""} ${item.teacher || ""}`.toLowerCase();
+        return hay.includes(searchTxt);
+    });
+
+    if (!list.length) {
+        box.innerHTML = `<div style="text-align:center; color:#777; padding:26px;">لا توجد شكاوى أو ملاحظات مسجلة من أولياء الأمور.</div>`;
+        return;
+    }
+
+    box.innerHTML = list.map(item => `
+        <div class="record-card">
+            <div class="record-top">
+                <div>
+                    <span class="record-badge">${escapeHtml(item.type || "ملاحظة")}</span>
+                    <strong style="color:#b71c1c; margin-right:8px;">${escapeHtml(item.title || "")}</strong>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <span class="status-pill">${escapeHtml(item.status || "قيد المتابعة")}</span>
+                    <span class="record-time">${formatTimeArabic(item.created_at)}</span>
+                </div>
+            </div>
+            <div class="record-body">
+                <div><strong>ولي الأمر:</strong> ${escapeHtml(item.parent_name || "ولي الأمر")} • <strong>الطالب:</strong> ${escapeHtml(item.student_info || "-")}</div>
+                ${item.teacher ? `<div><strong>المعني:</strong> ${escapeHtml(item.teacher)}</div>` : ""}
+                <p style="margin-top:8px;">${escapeHtml(item.details || "")}</p>
+                ${item.principal_note ? `<div class="reply-box-inline"><strong>رد الإدارة:</strong> ${escapeHtml(item.principal_note)}</div>` : ""}
+            </div>
+            <div class="record-actions">
+                <button type="button" class="btn btn-yellow" onclick="setParentFeedbackStatus('${escapeHtml(item.id)}', 'قيد المتابعة')">قيد المتابعة</button>
+                <button type="button" class="btn btn-green" onclick="setParentFeedbackStatus('${escapeHtml(item.id)}', 'تم الحل')">تم الحل</button>
+                <input id="pfReplyInput_${escapeHtml(item.id)}" type="text" class="input" style="max-width:280px;" placeholder="إضافة رد إداري لولي الأمر...">
+                <button type="button" class="btn btn-primary" onclick="saveParentFeedbackReply('${escapeHtml(item.id)}')">حفظ الرد</button>
+            </div>
+        </div>
+    `).join("");
+}
+
+function updatePrincipalStats() {
+    const parentTeacherMsgs = cachedParentTeacherMsgs.filter(m => m.sender_role === "parent" || m.sender === "parent" || Boolean(m.parent_name));
+    const complaints = readJsonList(PRINCIPAL_STORAGE.complaints);
+    const openCount = cachedParentFeedbacks.filter(c => (c.status || "قيد المتابعة") === "قيد المتابعة").length;
+
+    document.getElementById("statParentTeacherMsgsCount").textContent = parentTeacherMsgs.length;
+    document.getElementById("statParentFeedbackCount").textContent = cachedParentFeedbacks.length;
+    document.getElementById("statComplaintsCount").textContent = complaints.length;
+    document.getElementById("statOpenComplaintsCount").textContent = openCount;
+}
+
+function renderPrincipalParentMessages() {
+    const box = document.getElementById("principalParentChatBox");
+    if (!box) return;
+
+    const list = cachedPrincipalChats;
+    if (!list.length) {
+        box.innerHTML = `<div style="text-align:center; color:#777; padding:30px;">لا توجد رسائل من أولياء الأمور للإدارة بعد.</div>`;
+        return;
+    }
+
+    box.innerHTML = list.map(m => {
+        const isPrincipal = m.sender_role === "principal";
+        const author = isPrincipal
+            ? `${m.principal_name || "مدير المدرسة"}${m.target_parent ? " • إلى: " + m.target_parent : ""}`
+            : `${m.parent_name || "ولي الأمر"}${m.student_info ? " (" + m.student_info + ")" : ""}`;
+
+        return `
+            <div class="chat-msg ${isPrincipal ? "principal" : "parent"}">
+                ${!isPrincipal && m.subject ? `<div><strong>الموضوع:</strong> ${escapeHtml(m.subject)}</div>` : ""}
+                <div style="margin-top:4px;">${escapeHtml(m.text)}</div>
+                <div class="chat-meta">${escapeHtml(author)} • ${formatTimeArabic(m.created_at)}</div>
+            </div>
+        `;
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+}
+
+async function sendPrincipalReply() {
+    const targetParent = document.getElementById("replyParentNameInput").value.trim();
+    const input = document.getElementById("principalReplyInput");
+    const text = (input.value || "").trim();
+    if (!text) return;
+
+    const schoolVal = document.getElementById("schoolFilterSelect").value.trim() || (currentPrincipal && currentPrincipal.school) || "";
+    if (typeof sendPrincipalReplyToSupabase === "function") {
+        await sendPrincipalReplyToSupabase({
+            principalName: currentPrincipal ? currentPrincipal.principalName : "مدير المدرسة",
+            school: schoolVal,
+            targetParent,
+            text
+        });
+    }
+
+    input.value = "";
+    await refreshAllPrincipalData();
+}
+
+function updateComplaintStatus(id, newStatus) {
+    const list = readJsonList(PRINCIPAL_STORAGE.complaints);
+    const updated = list.map(item => item.id === id ? { ...item, status: newStatus } : item);
+    writeJsonList(PRINCIPAL_STORAGE.complaints, updated);
+    renderPrincipalComplaints();
+    updatePrincipalStats();
+}
+
+function saveComplaintNote(id) {
+    const noteInp = document.getElementById("noteInput_" + id);
+    if (!noteInp) return;
+    const noteText = noteInp.value.trim();
+    if (!noteText) return;
+
+    const list = readJsonList(PRINCIPAL_STORAGE.complaints);
+    const updated = list.map(item => item.id === id ? {
+        ...item,
+        principal_note: noteText,
+        status: item.status === "قيد المتابعة" ? "تمت المراجعة" : item.status
+    } : item);
+    writeJsonList(PRINCIPAL_STORAGE.complaints, updated);
+    renderPrincipalComplaints();
+    updatePrincipalStats();
+}
+
+function renderPrincipalComplaints() {
+    const box = document.getElementById("principalComplaintsList");
+    const filterVal = document.getElementById("complaintFilterSelect").value;
+    if (!box) return;
+
+    const list = readJsonList(PRINCIPAL_STORAGE.complaints).filter(item => {
+        if (filterVal === "الكل") return true;
+        return item.type === filterVal;
+    });
+
+    if (!list.length) {
+        box.innerHTML = `<div style="text-align:center; color:#777; padding:25px;">لا توجد شكاوى أو ملاحظات مسجلة.</div>`;
+        return;
+    }
+
+    box.innerHTML = list.map(item => `
+        <div class="record-card">
+            <div class="record-top">
+                <div>
+                    <span class="record-badge">${escapeHtml(item.type || "ملاحظة")}</span>
+                    <strong style="color:#b71c1c; margin-right:8px;">${escapeHtml(item.title || "")}</strong>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <span class="status-pill">${escapeHtml(item.status || "قيد المتابعة")}</span>
+                    <span class="record-time">${formatTimeArabic(item.created_at)}</span>
+                </div>
+            </div>
+            <div class="record-body">
+                <div><strong>ولي الأمر:</strong> ${escapeHtml(item.parent_name || "ولي الأمر")} • <strong>الطالب:</strong> ${escapeHtml(item.student_info || "-")}</div>
+                <div><strong>المعلم:</strong> ${escapeHtml(item.teacher || "-")}</div>
+                <p style="margin-top:8px;">${escapeHtml(item.details || "")}</p>
+                ${item.principal_note ? `<div class="reply-box-inline"><strong>رد الإدارة:</strong> ${escapeHtml(item.principal_note)}</div>` : ""}
+            </div>
+            <div class="record-actions">
+                <button type="button" class="btn btn-yellow" onclick="updateComplaintStatus('${escapeHtml(item.id)}', 'قيد المتابعة')">قيد المتابعة</button>
+                <button type="button" class="btn btn-green" onclick="updateComplaintStatus('${escapeHtml(item.id)}', 'تم الحل')">تم الحل</button>
+                <input id="noteInput_${escapeHtml(item.id)}" type="text" class="input" style="max-width:280px;" placeholder="إضافة رد أو ملاحظة إدارية...">
+                <button type="button" class="btn btn-primary" onclick="saveComplaintNote('${escapeHtml(item.id)}')">حفظ الرد</button>
+            </div>
+        </div>
+    `).join("");
+}
+
+async function refreshAllPrincipalData() {
+    const schoolFilter = document.getElementById("schoolFilterSelect")?.value.trim() || (currentPrincipal && currentPrincipal.school) || null;
+
+    if (typeof loadSectionsProgressForPrincipal === "function") {
+        const res = await loadSectionsProgressForPrincipal(schoolFilter);
+        cachedSectionRowsSource = Array.isArray(res?.data) ? res.data : [];
+    }
+    if (typeof loadParentTeacherMessagesForPrincipal === "function") {
+        const res = await loadParentTeacherMessagesForPrincipal(schoolFilter);
+        cachedParentTeacherMsgs = Array.isArray(res?.data) ? res.data : [];
+    }
+    if (typeof loadPrincipalParentFeedbacksFromSupabase === "function") {
+        const res = await loadPrincipalParentFeedbacksFromSupabase(schoolFilter);
+        cachedParentFeedbacks = Array.isArray(res?.data) ? res.data : [];
+    }
+    if (typeof loadPrincipalParentMessagesFromSupabase === "function") {
+        const res = await loadPrincipalParentMessagesFromSupabase(schoolFilter);
+        cachedPrincipalChats = Array.isArray(res?.data) ? res.data : [];
+    }
+
+    renderSectionsProgressAndChart();
+    renderParentTeacherMessagesAtPrincipal();
+    renderParentFeedbacksAtPrincipal();
+    renderPrincipalParentMessages();
+    renderPrincipalComplaints();
+    updatePrincipalStats();
+}
+
+window.addEventListener("DOMContentLoaded", async () => {
+    await populateApprovedSchools();
+    try {
+        const saved = JSON.parse(localStorage.getItem(PRINCIPAL_STORAGE.session) || "null");
+        if (saved && saved.principalName) {
+            currentPrincipal = saved;
+            applyPrincipalSession();
+            return;
+        }
+    } catch (_) {}
+    await refreshAllPrincipalData();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MathMind AI - بوابة أولياء الأمور</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+body { background: linear-gradient(135deg, #fff8df, #ffe082, #fff4c2); color: #333; direction: rtl; text-align: right; min-height: 100vh; }
+body.locked { overflow: hidden; }
+
+.parent-access-gate {
+    position: fixed; inset: 0; z-index: 5000;
+    background: linear-gradient(135deg, #fff8df, #ffe082, #fff4c2);
+    display: flex; align-items: center; justify-content: center; padding: 25px;
+}
+.parent-access-gate.hidden { display: none !important; }
+.access-card {
+    width: 100%; max-width: 500px; background: white; border-radius: 28px;
+    padding: 35px 28px; text-align: center; box-shadow: 0 15px 45px rgba(0,0,0,.18); border-top: 7px solid #b71c1c;
+}
+.access-logo { font-size: 55px; margin-bottom: 10px; }
+.access-card h1 { color: #b71c1c; margin-bottom: 8px; }
+.access-card p { color: #666; line-height: 1.8; margin-bottom: 20px; font-size: 15px; }
+.form-step { text-align: right; margin-bottom: 15px; }
+.form-step label { display: block; margin-bottom: 6px; font-weight: bold; color: #333; font-size: 14px; }
+.input { width: 100%; padding: 12px 15px; border: 2px solid #ddd; border-radius: 12px; font-size: 15px; outline: none; transition: .2s; background: #fff; }
+.input:focus { border-color: #b71c1c; }
+
+.btn { padding: 11px 18px; border: none; border-radius: 14px; font-size: 15px; font-weight: bold; cursor: pointer; transition: .2s; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-primary { background: #b71c1c; color: white; }
+.btn-primary:hover { background: #961515; }
+.btn-green { background: #2e7d32; color: white; }
+.btn-green:hover { background: #1b5e20; }
+.btn-light { background: #eee; color: #333; }
+.btn-light:hover { background: #ddd; }
+.full-btn { width: 100%; }
+.access-error { color: #b71c1c; background: #ffebee; padding: 12px; border-radius: 12px; margin-top: 15px; display: none; font-weight: bold; font-size: 13px; }
+
+.menu-button {
+    position: fixed; top: 22px; right: 22px; z-index: 1000; width: 52px; height: 52px; border: none; border-radius: 16px; background: #b71c1c; color: white; font-size: 25px; cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,.18);
+}
+.side-menu {
+    position: fixed; top: 0; right: -330px; width: 310px; max-width: 85vw; height: 100vh; background: white; z-index: 999; padding: 90px 22px 25px; box-shadow: -10px 0 30px rgba(0,0,0,.15); transition: .3s; overflow-y: auto;
+}
+.side-menu.open { right: 0; }
+.menu-title { font-size: 22px; font-weight: bold; color: #b71c1c; margin-bottom: 25px; }
+.menu-item {
+    width: 100%; border: none; background: #fff8df; border-right: 5px solid #d32f2f; padding: 16px; border-radius: 16px; margin-bottom: 12px; text-align: right; font-size: 16px; font-weight: bold; cursor: pointer; transition: .2s;
+}
+.menu-item:hover { transform: translateX(-3px); background: #fff1b8; }
+.menu-close { width: 100%; margin-top: 15px; }
+.menu-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 998; display: none; }
+.menu-overlay.show { display: block; }
+
+.container { max-width: 1250px; margin: 0 auto; padding: 25px; }
+.header { background: white; border-radius: 20px; padding: 20px 25px; box-shadow: 0 5px 20px rgba(0,0,0,.06); margin-bottom: 25px; }
+.header-box { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 15px; }
+.logo { display: flex; align-items: center; gap: 15px; }
+.logo-icon { font-size: 40px; }
+.logo-text strong { display: block; font-size: 20px; color: #b71c1c; }
+.logo-text span { font-size: 14px; color: #666; }
+.header-badge { background: #fff8df; border: 2px solid #f0c419; padding: 8px 16px; border-radius: 12px; font-weight: bold; color: #7a5600; }
+
+.selected-grade-display-box {
+    background: linear-gradient(135deg, #fff8df, #ffffff);
+    border: 3px solid #f0c419; border-radius: 20px; padding: 18px 24px; text-align: center; margin-bottom: 22px; box-shadow: 0 6px 20px rgba(240, 196, 25, 0.2);
+}
+.selected-grade-display-box h2 { color: #b71c1c; font-weight: 800; margin: 0; font-size: 20px; }
+
+.tabs-bar {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px;
+}
+.tab-card {
+    background: white; border-radius: 18px; padding: 16px 18px; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,.06); border-top: 5px solid #f0c419; transition: .2s;
+    display: flex; align-items: center; gap: 12px;
+}
+.tab-card:hover { transform: translateY(-3px); }
+.tab-card.active { border-top-color: #b71c1c; background: #fffdf5; box-shadow: 0 10px 26px rgba(183, 28, 28, 0.14); }
+.tab-icon { font-size: 28px; }
+.tab-title { font-weight: bold; color: #b71c1c; font-size: 16px; }
+.tab-sub { font-size: 13px; color: #666; margin-top: 3px; }
+
+.panel-view { display: none; }
+.panel-view.show { display: block; }
+
+.content-box { background: white; border-radius: 22px; padding: 25px; box-shadow: 0 8px 25px rgba(0,0,0,.06); margin-bottom: 24px; }
+.section-heading { color: #b71c1c; font-size: 19px; margin-bottom: 14px; }
+
+.chat-box {
+    background: #efeae2; border-radius: 18px; padding: 16px;
+    height: 300px; overflow-y: auto; margin: 14px 0; border: 1px solid #ddd;
+}
+.chat-msg {
+    max-width: 82%; padding: 11px 15px; border-radius: 14px;
+    margin-bottom: 10px; line-height: 1.75; font-size: 14px;
+}
+.chat-msg.parent { background: #d9fdd3; margin-right: auto; }
+.chat-msg.teacher { background: #ffffff; margin-left: auto; }
+.chat-meta { font-size: 11px; color: #667781; margin-top: 4px; }
+
+.chat-input-row { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+.chat-input { flex: 1; min-width: 180px; min-height: 56px; resize: none; }
+
+.feedback-banner {
+    margin-top: 14px; padding: 13px 16px; border-radius: 12px; font-size: 14px; font-weight: bold; display: none;
+}
+.feedback-success { background: #e8f5e9; border: 1.5px solid #4caf50; color: #1b5e20; }
+.feedback-error { background: #ffebee; border: 1.5px solid #ef5350; color: #b71c1c; }
+
+.records-list { margin-top: 18px; display: flex; flex-direction: column; gap: 12px; }
+.record-card {
+    background: #fffdf7; border: 1.5px solid #ffe082; border-right: 5px solid #b71c1c;
+    border-radius: 16px; padding: 15px 18px;
+}
+.record-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.record-badge {
+    background: #fff3e0; color: #e65100; border: 1px solid #ffb74d;
+    padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: bold;
+}
+.record-time { font-size: 12px; color: #777; }
+.record-body { font-size: 14px; line-height: 1.8; color: #333; }
+
+.footer { text-align: center; padding: 20px; color: #777; font-size: 14px; }
+.hidden { display: none !important; }
+
+@media(max-width: 850px) { .tabs-bar { grid-template-columns: 1fr; } }
+@media(max-width: 600px) { .chat-input-row { flex-direction: column; } .chat-box { height: 240px; } }
+</style>
+</head>
+<body class="locked">
+
+<!-- بوابة دخول ولي الأمر -->
+<div id="parentAccessGate" class="parent-access-gate">
+    <div class="access-card">
+        <div class="access-logo">👨‍👩‍👧</div>
+        <h1>MathMind AI</h1>
+        <p>بوابة أولياء الأمور • التواصل مع المعلمين والشكاوى والملاحظات وإدارة المدرسة</p>
+
+        <div class="form-step">
+            <label>المدرسة</label>
+            <input id="parentRegSchool" class="input" type="text" placeholder="اكتب اسم المدرسة">
+        </div>
+
+        <div class="form-step">
+            <label>اسم ولي الأمر</label>
+            <input id="parentRegName" class="input" type="text" placeholder="اكتب اسم ولي الأمر">
+        </div>
+
+        <div class="form-step">
+            <label>اسم الطالب والشعبة</label>
+            <input id="parentRegStudent" class="input" type="text" placeholder="اكتب اسم الطالب والشعبة">
+        </div>
+
+        <button type="button" class="btn btn-primary full-btn" style="margin-top:8px;" onclick="registerParentSession()">دخول إلى البوابة</button>
+        <div id="parentAccessError" class="access-error">يرجى تعبئة المدرسة واسم ولي الأمر واسم الطالب.</div>
+    </div>
+</div>
+
+<!-- القائمة الجانبية -->
+<button type="button" class="menu-button" onclick="toggleMenu()" aria-label="القائمة">☰</button>
+<div id="menuOverlay" class="menu-overlay" onclick="closeMenu()"></div>
+<aside id="sideMenu" class="side-menu">
+    <div class="menu-title">بوابة ولي الأمر</div>
+    <button type="button" class="menu-item" onclick="switchParentTab('teacherChatPanel')">💬 التواصل مع المعلمين</button>
+    <button type="button" class="menu-item" onclick="switchParentTab('complaintPanel')">📝 شكوى أو ملاحظة على معلم</button>
+    <button type="button" class="menu-item" onclick="switchParentTab('principalPanel')">🏫 التواصل مع مدير المدرسة</button>
+    <button type="button" class="menu-item" style="background:#ffebee; border-right-color:#b71c1c; color:#b71c1c;" onclick="logoutParent()">تسجيل خروج</button>
+    <button type="button" class="btn btn-light full-btn menu-close" onclick="closeMenu()">إغلاق</button>
+</aside>
+
+<div class="container">
+    <header class="header">
+        <div class="header-box">
+            <div class="logo">
+                <div class="logo-icon">📐</div>
+                <div class="logo-text">
+                    <strong>MathMind AI • أولياء الأمور</strong>
+                    <span id="parentSchoolSub">متابعة الطالب والتواصل المدرسي</span>
+                </div>
+            </div>
+            <div class="header-badge" id="parentBadgeText">ولي الأمر</div>
+        </div>
+    </header>
+
+    <div class="selected-grade-display-box">
+        <h2 id="parentStudentBanner">متابعة الطالب: ---</h2>
+    </div>
+
+    <!-- تبويبات الواجهة الرئيسية -->
+    <div class="tabs-bar">
+        <div id="tabBtn_teacherChatPanel" class="tab-card active" onclick="switchParentTab('teacherChatPanel')">
+            <div class="tab-icon">💬</div>
+            <div>
+                <div class="tab-title">التواصل مع المعلمين</div>
+                <div class="tab-sub">إرسال رسالة مباشرة إلى صندوق رسائل المعلم</div>
+            </div>
+        </div>
+        <div id="tabBtn_complaintPanel" class="tab-card" onclick="switchParentTab('complaintPanel')">
+            <div class="tab-icon">📝</div>
+            <div>
+                <div class="tab-title">شكوى أو ملاحظة على معلم</div>
+                <div class="tab-sub">تقديم ملاحظة أو شكوى وتوضيح التفاصيل</div>
+            </div>
+        </div>
+        <div id="tabBtn_principalPanel" class="tab-card" onclick="switchParentTab('principalPanel')">
+            <div class="tab-icon">🏫</div>
+            <div>
+                <div class="tab-title">التواصل مع مدير المدرسة</div>
+                <div class="tab-sub">رسائل وملاحظات مباشرة لإدارة المدرسة</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. التواصل مع المعلمين (ينزل مباشرة لرسائل المعلم) -->
+    <section id="teacherChatPanel" class="panel-view show">
+        <div class="content-box">
+            <h3 class="section-heading">التواصل مع المعلمين</h3>
+
+            <div class="form-step">
+                <label>اسم المعلم والمادة</label>
+                <input id="selectedTeacherInput" class="input" type="text" placeholder="اكتب اسم المعلم" oninput="renderTeacherInboxMessages()">
+            </div>
+
+            <div id="parentTeacherChatBox" class="chat-box"></div>
+
+            <div class="chat-input-row">
+                <textarea id="parentTeacherInput" class="input chat-input" placeholder="اكتب رسالتك لتصل إلى صفحة المعلم..."></textarea>
+                <button type="button" class="btn btn-green" onclick="sendParentTeacherMessage()">إرسال للمعلم</button>
+            </div>
+            <div id="teacherChatFeedback" class="feedback-banner"></div>
+        </div>
+    </section>
+
+    <!-- 2. تقديم شكوى أو ملاحظة على معلم -->
+    <section id="complaintPanel" class="panel-view">
+        <div class="content-box">
+            <h3 class="section-heading">تقديم شكوى أو ملاحظة على معلم</h3>
+
+            <div class="form-step">
+                <label>النوع</label>
+                <select id="complaintTypeSelect" class="input">
+                    <option value="ملاحظة">ملاحظة</option>
+                    <option value="شكوى">شكوى</option>
+                </select>
+            </div>
+
+            <div class="form-step">
+                <label>اسم المعلم المعني</label>
+                <input id="complaintTeacherInput" class="input" type="text" placeholder="اكتب اسم المعلم">
+            </div>
+
+            <div class="form-step">
+                <label>عنوان الشكوى أو الملاحظة</label>
+                <input id="complaintTitleInput" class="input" type="text" placeholder="اكتب العنوان">
+            </div>
+
+            <div class="form-step">
+                <label>تفاصيل الشكوى أو الملاحظة</label>
+                <textarea id="complaintDetailsInput" class="input" rows="4" placeholder="اكتب التفاصيل بوضوح..."></textarea>
+            </div>
+
+            <button type="button" class="btn btn-primary" onclick="submitParentComplaint()">إرسال الشكوى / الملاحظة</button>
+            <div id="complaintFeedback" class="feedback-banner"></div>
+
+            <div id="complaintsList" class="records-list"></div>
+        </div>
+    </section>
+
+    <!-- 3. التواصل مع مدير المدرسة -->
+    <section id="principalPanel" class="panel-view">
+        <div class="content-box">
+            <h3 class="section-heading">التواصل مع مدير المدرسة</h3>
+
+            <div class="form-step">
+                <label>موضوع الرسالة</label>
+                <input id="principalSubjectInput" class="input" type="text" placeholder="اكتب موضوع الرسالة">
+            </div>
+
+            <div id="parentPrincipalChatBox" class="chat-box"></div>
+
+            <div class="chat-input-row">
+                <textarea id="parentPrincipalInput" class="input chat-input" placeholder="اكتب رسالتك لمدير المدرسة..."></textarea>
+                <button type="button" class="btn btn-primary" onclick="sendPrincipalMessage()">إرسال للمدير</button>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <p>MathMind AI © 2026 • بوابة أولياء الأمور</p>
+    </footer>
+</div>
+
+<script>
+const PARENT_STORAGE = {
+    session: "mathmind_parent_session_v1",
+    teacherInbox: "mathmind_u1_teacher_messages",
+    complaints: "mathmind_parent_complaints_v1",
+    principalChats: "mathmind_parent_principal_chats_v1"
+};
+
+let currentParent = null;
+
+function escapeHtml(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function formatTimeArabic(iso) {
+    try {
+        return new Date(iso || Date.now()).toLocaleTimeString("ar-JO", { hour: "2-digit", minute: "2-digit" });
+    } catch (_) {
+        return "";
+    }
+}
+
+async function syncToSupabase(tableName, payload) {
+    if (!window.supabaseClient) return;
+    try {
+        await window.supabaseClient.from(tableName).insert([payload]);
+    } catch (e) {
+        console.warn("Supabase sync skipped:", e.message || e);
+    }
+}
+
+function toggleMenu() {
+    document.getElementById("sideMenu").classList.toggle("open");
+    document.getElementById("menuOverlay").classList.toggle("show");
+}
+
+function closeMenu() {
+    document.getElementById("sideMenu").classList.remove("open");
+    document.getElementById("menuOverlay").classList.remove("show");
+}
+
+function registerParentSession() {
+    const school = document.getElementById("parentRegSchool").value.trim();
+    const parentName = document.getElementById("parentRegName").value.trim();
+    const studentInfo = document.getElementById("parentRegStudent").value.trim();
+    const errBox = document.getElementById("parentAccessError");
+
+    if (!school || !parentName || !studentInfo) {
+        errBox.style.display = "block";
+        return;
+    }
+    errBox.style.display = "none";
+
+    currentParent = {
+        school,
+        parentName,
+        studentInfo
+    };
+    localStorage.setItem(PARENT_STORAGE.session, JSON.stringify(currentParent));
+    applyParentSession();
+}
+
+function applyParentSession() {
+    document.body.classList.remove("locked");
+    document.getElementById("parentAccessGate").classList.add("hidden");
+    document.getElementById("parentBadgeText").textContent = currentParent.parentName;
+    document.getElementById("parentSchoolSub").textContent = currentParent.school;
+    document.getElementById("parentStudentBanner").textContent = `متابعة الطالب: ${currentParent.studentInfo}`;
+    renderTeacherInboxMessages();
+    renderParentComplaints();
+    renderPrincipalMessages();
+}
+
+function logoutParent() {
+    localStorage.removeItem(PARENT_STORAGE.session);
+    currentParent = null;
+    document.body.classList.add("locked");
+    document.getElementById("parentAccessGate").classList.remove("hidden");
+    closeMenu();
+}
+
+function switchParentTab(panelId) {
+    ["teacherChatPanel", "complaintPanel", "principalPanel"].forEach(id => {
+        const panel = document.getElementById(id);
+        const btn = document.getElementById("tabBtn_" + id);
+        if (panel) panel.classList.toggle("show", id === panelId);
+        if (btn) btn.classList.toggle("active", id === panelId);
+    });
+    closeMenu();
+}
+
+function readJsonList(key) {
+    try {
+        const data = JSON.parse(localStorage.getItem(key) || "[]");
+        return Array.isArray(data) ? data : [];
+    } catch (_) {
+        return [];
+    }
+}
+
+function writeJsonList(key, list) {
+    try {
+        localStorage.setItem(key, JSON.stringify(list));
+    } catch (_) {}
+}
+
+function sendParentTeacherMessage() {
+    const teacher = document.getElementById("selectedTeacherInput").value.trim();
+    const input = document.getElementById("parentTeacherInput");
+    const feedback = document.getElementById("teacherChatFeedback");
+    const text = (input.value || "").trim();
+
+    if (!teacher) {
+        feedback.className = "feedback-banner feedback-error";
+        feedback.style.display = "block";
+        feedback.textContent = "يرجى كتابة اسم المعلم أولاً.";
+        return;
+    }
+
+    if (!text) {
+        feedback.className = "feedback-banner feedback-error";
+        feedback.style.display = "block";
+        feedback.textContent = "يرجى كتابة الرسالة قبل الإرسال.";
+        return;
+    }
+
+    const parentName = currentParent ? currentParent.parentName : "ولي الأمر";
+    const studentInfo = currentParent ? currentParent.studentInfo : "";
+    const school = currentParent ? currentParent.school : "";
+
+    const teacherInboxMsg = {
+        id: "ptmsg_" + Date.now(),
+        subject: "math",
+        sender: "parent",
+        sender_role: "parent",
+        sender_type: "parent",
+        parent_name: parentName,
+        student: studentInfo ? `${studentInfo} (ولي الأمر: ${parentName})` : parentName,
+        student_info: studentInfo,
+        teacher,
+        teacher_name: teacher,
+        school,
+        text,
+        message: text,
+        created_at: new Date().toISOString()
+    };
+
+    const inboxList = readJsonList(PARENT_STORAGE.teacherInbox);
+    inboxList.unshift(teacherInboxMsg);
+    writeJsonList(PARENT_STORAGE.teacherInbox, inboxList.slice(-200));
+
+    syncToSupabase("teacher_student_messages", teacherInboxMsg);
+    syncToSupabase("parent_teacher_messages", teacherInboxMsg);
+
+    input.value = "";
+    feedback.className = "feedback-banner feedback-success";
+    feedback.style.display = "block";
+    feedback.textContent = `تم إرسال الرسالة إلى صندوق رسائل المعلم (${teacher}).`;
+
+    renderTeacherInboxMessages();
+}
+
+function renderTeacherInboxMessages() {
+    const teacherFilter = document.getElementById("selectedTeacherInput").value.trim().toLowerCase();
+    const box = document.getElementById("parentTeacherChatBox");
+    if (!box) return;
+
+    const allMsgs = readJsonList(PARENT_STORAGE.teacherInbox);
+    const parentRelated = allMsgs.filter(m => {
+        const isParentChannel = (m.sender_role === "parent" || m.sender === "parent" || Boolean(m.parent_name));
+        if (!isParentChannel) return false;
+        if (!teacherFilter) return true;
+        return String(m.teacher || m.teacher_name || "").toLowerCase().includes(teacherFilter);
+    }).slice().reverse();
+
+    if (!parentRelated.length) {
+        box.innerHTML = `<div style="text-align:center; color:#777; padding:30px;">لا توجد رسائل مسجلة في صندوق المعلم بعد.</div>`;
+        return;
+    }
+
+    box.innerHTML = parentRelated.map(m => {
+        const isTeacherReply = (m.sender_role === "teacher" || m.sender === "teacher");
+        const author = isTeacherReply
+            ? (m.teacher_name || m.teacher || "المعلم")
+            : `${m.parent_name || "ولي الأمر"} • إلى: ${m.teacher || "المعلم"}`;
+        return `
+            <div class="chat-msg ${isTeacherReply ? "teacher" : "parent"}">
+                <div>${escapeHtml(m.text || m.message || "")}</div>
+                <div class="chat-meta">${escapeHtml(author)} • ${formatTimeArabic(m.created_at)}</div>
+            </div>
+        `;
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+}
+
+function submitParentComplaint() {
+    const type = document.getElementById("complaintTypeSelect").value;
+    const teacher = document.getElementById("complaintTeacherInput").value.trim();
+    const title = document.getElementById("complaintTitleInput").value.trim();
+    const details = document.getElementById("complaintDetailsInput").value.trim();
+    const feedback = document.getElementById("complaintFeedback");
+
+    if (!teacher || !title || !details) {
+        feedback.className = "feedback-banner feedback-error";
+        feedback.style.display = "block";
+        feedback.textContent = "يرجى تعبئة اسم المعلم والعنوان والتفاصيل قبل الإرسال.";
+        return;
+    }
+
+    const record = {
+        id: "cmp_" + Date.now(),
+        type,
+        teacher,
+        title,
+        details,
+        status: "قيد المتابعة",
+        parent_name: currentParent ? currentParent.parentName : "ولي الأمر",
+        student_info: currentParent ? currentParent.studentInfo : "",
+        school: currentParent ? currentParent.school : "",
+        created_at: new Date().toISOString()
+    };
+
+    const list = readJsonList(PARENT_STORAGE.complaints);
+    list.unshift(record);
+    writeJsonList(PARENT_STORAGE.complaints, list.slice(-200));
+    syncToSupabase("parent_teacher_complaints", record);
+
+    document.getElementById("complaintTeacherInput").value = "";
+    document.getElementById("complaintTitleInput").value = "";
+    document.getElementById("complaintDetailsInput").value = "";
+
+    feedback.className = "feedback-banner feedback-success";
+    feedback.style.display = "block";
+    feedback.textContent = `تم إرسال (${type}) بنجاح وحفظها في السجل.`;
+
+    renderParentComplaints();
+}
+
+function renderParentComplaints() {
+    const box = document.getElementById("complaintsList");
+    if (!box) return;
+
+    const list = readJsonList(PARENT_STORAGE.complaints);
+    if (!list.length) {
+        box.innerHTML = "";
+        return;
+    }
+
+    box.innerHTML = list.map(item => `
+        <div class="record-card">
+            <div class="record-top">
+                <div>
+                    <span class="record-badge">${escapeHtml(item.type)}</span>
+                    <strong style="color:#b71c1c; margin-right:8px;">${escapeHtml(item.title)}</strong>
+                </div>
+                <span class="record-time">${escapeHtml(item.status)} • ${formatTimeArabic(item.created_at)}</span>
+            </div>
+            <div class="record-body">
+                <div><strong>المعلم:</strong> ${escapeHtml(item.teacher)}</div>
+                <p style="margin-top:6px;">${escapeHtml(item.details)}</p>
+            </div>
+        </div>
+    `).join("");
+}
+
+function sendPrincipalMessage() {
+    const subject = document.getElementById("principalSubjectInput").value.trim();
+    const input = document.getElementById("parentPrincipalInput");
+    const text = (input.value || "").trim();
+    if (!text) return;
+
+    const item = {
+        id: "pmsg_" + Date.now(),
+        subject: subject || "رسالة عامة للإدارة",
+        parent_name: currentParent ? currentParent.parentName : "ولي الأمر",
+        student_info: currentParent ? currentParent.studentInfo : "",
+        school: currentParent ? currentParent.school : "",
+        text,
+        created_at: new Date().toISOString()
+    };
+
+    const list = readJsonList(PARENT_STORAGE.principalChats);
+    list.push(item);
+    writeJsonList(PARENT_STORAGE.principalChats, list.slice(-200));
+    syncToSupabase("parent_principal_messages", item);
+
+    input.value = "";
+    renderPrincipalMessages();
+}
+
+function renderPrincipalMessages() {
+    const box = document.getElementById("parentPrincipalChatBox");
+    if (!box) return;
+
+    const list = readJsonList(PARENT_STORAGE.principalChats);
+    if (!list.length) {
+        box.innerHTML = `<div style="text-align:center; color:#777; padding:30px;">لا توجد رسائل موجهة لمدير المدرسة بعد.</div>`;
+        return;
+    }
+
+    box.innerHTML = list.map(m => `
+        <div class="chat-msg parent">
+            <div><strong>الموضوع:</strong> ${escapeHtml(m.subject)}</div>
+            <div style="margin-top:4px;">${escapeHtml(m.text)}</div>
+            <div class="chat-meta">${escapeHtml(m.parent_name)} • ${formatTimeArabic(m.created_at)}</div>
+        </div>
+    `).join("");
+    box.scrollTop = box.scrollHeight;
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+    try {
+        const saved = JSON.parse(localStorage.getItem(PARENT_STORAGE.session) || "null");
+        if (saved && saved.parentName) {
+            currentParent = saved;
+            applyParentSession();
+            return;
+        }
+    } catch (_) {}
+    renderTeacherInboxMessages();
+    renderParentComplaints();
+    renderPrincipalMessages();
+});
+</script>
+</body>
+</html>

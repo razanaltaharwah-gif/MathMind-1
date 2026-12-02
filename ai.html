@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathMind AI | مساعد الرياضيات — الصف الرابع</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Cairo', Tahoma, Arial, sans-serif;
+            min-height: 100vh;
+            color: #2d2020;
+            background:
+                linear-gradient(135deg, rgba(250,204,21,.16), rgba(185,28,28,.07)),
+                #fffaf1;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            opacity: .14;
+            background-image:
+                linear-gradient(rgba(185,28,28,.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(185,28,28,.08) 1px, transparent 1px);
+            background-size: 34px 34px;
+        }
+        .top-line {
+            height: 6px;
+            background: linear-gradient(90deg, #991b1b, #ef4444, #facc15);
+        }
+        header {
+            background: rgba(255,255,255,.96);
+            border-bottom: 1px solid #ead8bd;
+            padding: 14px 5%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            backdrop-filter: blur(12px);
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo {
+            width: 48px;
+            height: 48px;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #991b1b, #ef4444);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 900;
+        }
+        .brand h1 {
+            color: #991b1b;
+            font-size: 20px;
+            font-weight: 900;
+        }
+        .brand p {
+            color: #847272;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .grade-badge {
+            background: #fff8df;
+            border: 1.5px solid #f0c419;
+            color: #7a5600;
+            padding: 7px 13px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 800;
+        }
+        .back {
+            border: 1.5px solid #ead477;
+            background: #fff5d8;
+            color: #735100;
+            padding: 8px 15px;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: .2s;
+        }
+        .back:hover {
+            background: #ffe8a3;
+        }
+        main {
+            width: min(1060px, 94%);
+            margin: 24px auto 50px;
+        }
+        .hero {
+            background: linear-gradient(135deg, #991b1b, #dc2626 60%, #f59e0b);
+            color: white;
+            border-radius: 26px;
+            padding: 30px 32px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 18px 45px rgba(153,27,27,.18);
+        }
+        .hero::after {
+            content: "+   −   ×   ÷   =   ½";
+            position: absolute;
+            left: 25px;
+            bottom: 8px;
+            font-size: 42px;
+            letter-spacing: 10px;
+            opacity: .12;
+            font-weight: 900;
+        }
+        .hero h2 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            font-weight: 900;
+        }
+        .hero p {
+            line-height: 1.85;
+            font-size: 14.5px;
+            max-width: 720px;
+            color: rgba(255,255,255,.95);
+        }
+        .ai-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 15px;
+            background: rgba(255,255,255,.15);
+            border: 1px solid rgba(255,255,255,.28);
+            padding: 7px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #facc15;
+        }
+        .workspace {
+            display: grid;
+            grid-template-columns: 290px 1fr;
+            gap: 18px;
+            margin-top: 20px;
+        }
+        .panel {
+            background: rgba(255,255,255,.97);
+            border: 1px solid #ead8bd;
+            border-radius: 22px;
+            box-shadow: 0 10px 28px rgba(77,42,0,.07);
+        }
+        .context {
+            padding: 20px;
+            height: fit-content;
+        }
+        .context h3 {
+            color: #991b1b;
+            font-size: 16.5px;
+            margin-bottom: 14px;
+            font-weight: 800;
+        }
+        .context-box {
+            background: #fff8e8;
+            border: 1px solid #ead9b9;
+            border-radius: 13px;
+            padding: 12px 13px;
+            margin-bottom: 10px;
+        }
+        .context-box span {
+            display: block;
+            color: #917b70;
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .context-box strong {
+            color: #4b3030;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+        .rules {
+            margin-top: 14px;
+            padding: 13px;
+            border-radius: 13px;
+            background: #fff1f1;
+            border: 1px solid #f0caca;
+        }
+        .rules h4 {
+            color: #991b1b;
+            font-size: 13px;
+            margin-bottom: 6px;
+            font-weight: 800;
+        }
+        .rules p {
+            color: #6b5252;
+            font-size: 12px;
+            line-height: 1.75;
+        }
+        .chat {
+            min-height: 590px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .chat-head {
+            padding: 16px 20px;
+            border-bottom: 1px solid #eadfce;
+            background: #fffaf2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 11px;
+        }
+        .chat-head-info {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+        .ai-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: #991b1b;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: 900;
+        }
+        .chat-head strong {
+            color: #432828;
+            font-size: 15px;
+            font-weight: 800;
+        }
+        .chat-head small {
+            display: block;
+            color: #8a7777;
+            font-size: 11.5px;
+        }
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            min-height: 360px;
+            max-height: 490px;
+        }
+        .message {
+            display: flex;
+            margin-bottom: 14px;
+        }
+        .message.ai {
+            justify-content: flex-start;
+        }
+        .message.user {
+            justify-content: flex-end;
+        }
+        .bubble {
+            max-width: 80%;
+            padding: 13px 16px;
+            border-radius: 16px;
+            font-size: 13.5px;
+            line-height: 1.85;
+        }
+        .ai .bubble {
+            background: #fff3d5;
+            border: 1px solid #ead6a7;
+            color: #4d3930;
+            border-top-right-radius: 5px;
+        }
+        .user .bubble {
+            background: #991b1b;
+            color: white;
+            border-top-left-radius: 5px;
+        }
+        .hint-title {
+            color: #991b1b;
+            font-weight: 800;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        .quick-actions {
+            padding: 10px 20px 0;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .quick {
+            border: 1.5px solid #e6d6c1;
+            background: #fffaf1;
+            color: #5c3d3d;
+            padding: 7px 13px;
+            border-radius: 20px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .2s;
+        }
+        .quick:hover {
+            background: #fff0c8;
+            border-color: #f0c419;
+        }
+        .input-area {
+            border-top: 1px solid #eadfce;
+            padding: 13px 16px;
+            display: flex;
+            gap: 9px;
+            background: #fffdf9;
+        }
+        .input-area input {
+            flex: 1;
+            border: 1.5px solid #dfcfbc;
+            border-radius: 13px;
+            padding: 12px 14px;
+            font-family: inherit;
+            font-size: 13.5px;
+            outline: none;
+            direction: rtl;
+        }
+        .input-area input:focus {
+            border-color: #c98b26;
+        }
+        .send {
+            width: 50px;
+            border: none;
+            border-radius: 13px;
+            background: #991b1b;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            transition: .2s;
+        }
+        .send:hover {
+            background: #7f1d1d;
+        }
+        .hint-count {
+            text-align: center;
+            padding: 8px;
+            color: #8b7777;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+        @media (max-width: 800px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+            .context {
+                order: 2;
+            }
+            .chat {
+                order: 1;
+            }
+        }
+        @media (max-width: 500px) {
+            main {
+                width: 95%;
+                margin-top: 18px;
+            }
+            .hero {
+                padding: 24px 18px;
+            }
+            .hero h2 {
+                font-size: 23px;
+            }
+            .bubble {
+                max-width: 88%;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="top-line"></div>
+<header>
+    <div class="brand">
+        <div class="logo">M</div>
+        <div>
+            <h1>MathMind AI</h1>
+            <p>مساعد الرياضيات الذكي • الصف الرابع</p>
+        </div>
+    </div>
+    <div class="header-actions">
+        <span class="grade-badge">الصف الرابع الأساسي</span>
+        <button class="back" onclick="goBack()">← العودة للدرس</button>
+    </div>
+</header>
+<main>
+    <section class="hero">
+        <h2>🧠 خلينا نفكّر خطوة بخطوة</h2>
+        <p>
+            مرحباً يا بطل الصف الرابع! اسألني عن أي سؤال أو خطوة وقفت عندها في الرياضيات.
+            سأعطيك تلميحات ذكية وأسئلة بسيطة تساعدك تكتشف الحل بنفسك خطوة بخطوة، بدون ما أعطيك الإجابة جاهزة.
+        </p>
+        <div class="ai-status">
+            <span class="dot"></span>
+            مساعد التفكير الرياضي — منهج الصف الرابع
+        </div>
+    </section>
+
+    <section class="workspace">
+        <aside class="panel context">
+            <h3>📐 بطاقة التدريب</h3>
+            <div class="context-box">
+                <span>الطالب / الطالبة</span>
+                <strong id="studentDisplayName">طالب الصف الرابع</strong>
+            </div>
+            <div class="context-box">
+                <span>الوحدة</span>
+                <strong id="unitName">الوحدة الأولى: الأعداد والعمليات عليها</strong>
+            </div>
+            <div class="context-box">
+                <span>الدرس</span>
+                <strong id="lessonName">الدرس الحالي في كتاب الرياضيات</strong>
+            </div>
+            <div class="context-box">
+                <span>السؤال الحالي</span>
+                <strong id="questionText">اكتب سؤالك أو الخطوة التي تحتاج فيها مساعدة.</strong>
+            </div>
+            <div class="rules">
+                <h4>كيف أساعدك؟</h4>
+                <p>
+                    • أساعدك تفهم المطلوب من السؤال.<br>
+                    • أذكّرك بالقاعدة أو العملية المناسبة.<br>
+                    • أراجع معك خطواتك بدون إعطائك الجواب النهائي.
+                </p>
+            </div>
+        </aside>
+
+        <section class="panel chat">
+            <div class="chat-head">
+                <div class="chat-head-info">
+                    <div class="ai-icon">÷</div>
+                    <div>
+                        <strong>MathMind AI — الصف الرابع</strong>
+                        <small>تلميحات ذكية لبناء خطوات الحل</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="messages" id="messages">
+                <div class="message ai">
+                    <div class="bubble">
+                        <div class="hint-title">أهلاً بك يا بطل! 👋</div>
+                        أنا مساعدك في <strong>رياضيات الصف الرابع</strong>.
+                        اكتب لي السؤال أو الخطوة التي توقفت عندها، وسأساعدك بتلميح يوجّهك للحل الصحيح بنفسك.
+                    </div>
+                </div>
+            </div>
+
+            <div class="quick-actions">
+                <button class="quick" onclick="quickAsk('أعطني تلميحًا للبدء')">💡 أعطني تلميحًا</button>
+                <button class="quick" onclick="quickAsk('من أين أبدأ الحل؟')">🤔 من أين أبدأ؟</button>
+                <button class="quick" onclick="quickAsk('هل خطوتي صحيحة؟')">✓ هل خطوتي صحيحة؟</button>
+                <button class="quick" onclick="quickAsk('اشرح لي فكرة السؤال')">📚 اشرح لي الفكرة</button>
+            </div>
+
+            <div class="hint-count" id="hintCounterLabel">
+                التلميحات تساعدك على التفكير خطوة بخطوة — وليس نسخ الإجابة.
+            </div>
+
+            <div class="input-area">
+                <input
+                    id="userInput"
+                    type="text"
+                    placeholder="اكتب سؤالك أو خطوتك هنا يا بطل..."
+                    onkeydown="handleEnter(event)"
+                >
+                <button class="send" onclick="sendMessage()">➤</button>
+            </div>
+        </section>
+    </section>
+</main>
+
+<script>
+let hintNumber = 0;
+let activeStudent = null;
+let activeQuestionCtx = null;
+
+function loadContextData() {
+    try {
+        activeStudent =
+            JSON.parse(localStorage.getItem("mathmind_u1_student_session") || "null") ||
+            JSON.parse(localStorage.getItem("mathmind_current_student") || "null");
+
+        activeQuestionCtx =
+            JSON.parse(localStorage.getItem("mathmind_ai_context") || "null");
+
+        if (activeStudent && (activeStudent.name || activeStudent.student_name)) {
+            const stName = activeStudent.name || activeStudent.student_name;
+            const sec = activeStudent.section ? ` — الشعبة (${activeStudent.section})` : "";
+            document.getElementById("studentDisplayName").textContent = stName + sec;
+        }
+
+        if (activeQuestionCtx) {
+            if (activeQuestionCtx.unit) {
+                document.getElementById("unitName").textContent = activeQuestionCtx.unit;
+            }
+            if (activeQuestionCtx.lesson) {
+                document.getElementById("lessonName").textContent = activeQuestionCtx.lesson;
+            }
+            if (activeQuestionCtx.question) {
+                document.getElementById("questionText").textContent = activeQuestionCtx.question;
+            }
+        }
+    } catch (error) {
+        console.log("AI context not available.");
+    }
+}
+
+function logStudentAiInteraction(userText, aiHtml, isHintRequest) {
+    try {
+        const studentName = (activeStudent && (activeStudent.name || activeStudent.student_name)) || "طالب الصف الرابع";
+        const section = (activeStudent && activeStudent.section) || "أ";
+        const school = (activeStudent && activeStudent.school) || "";
+        const lesson = (activeQuestionCtx && activeQuestionCtx.lesson) || document.getElementById("lessonName").textContent;
+        const question = (activeQuestionCtx && activeQuestionCtx.question) || document.getElementById("questionText").textContent;
+        const cleanAiReply = aiHtml.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+
+        const chatEntry = {
+            id: "aichat_" + Date.now(),
+            student: studentName,
+            grade: "الصف الرابع",
+            subject: "math",
+            section: section,
+            school: school,
+            lesson: lesson,
+            question: question,
+            user_message: userText,
+            ai_reply: cleanAiReply,
+            hint_used: isHintRequest,
+            hints_count: hintNumber,
+            created_at: new Date().toISOString()
+        };
+
+        const chats = JSON.parse(localStorage.getItem("mindai_student_ai_chats") || "[]");
+        chats.unshift(chatEntry);
+        localStorage.setItem("mindai_student_ai_chats", JSON.stringify(chats.slice(0, 100)));
+
+        if (window.supabaseClient) {
+            window.supabaseClient.from("student_ai_chats").insert([chatEntry]).catch(() => {});
+        }
+
+        if (isHintRequest) {
+            const hintEntry = {
+                id: "hint_" + Date.now(),
+                student: studentName,
+                grade: "الصف الرابع",
+                subject: "math",
+                section: section,
+                school: school,
+                lesson: lesson,
+                question: question,
+                hintUsed: true,
+                hints_used: hintNumber,
+                created_at: new Date().toISOString()
+            };
+
+            const hintsLog = JSON.parse(localStorage.getItem("mathmind_u1_book_hints") || "[]");
+            hintsLog.unshift(hintEntry);
+            localStorage.setItem("mathmind_u1_book_hints", JSON.stringify(hintsLog.slice(0, 100)));
+
+            if (window.supabaseClient) {
+                window.supabaseClient.from("book_hint_logs").insert([hintEntry]).catch(() => {});
+            }
+
+            document.getElementById("hintCounterLabel").textContent =
+                `عدد التلميحات المستخدمة في هذا السؤال: ${hintNumber}`;
+        }
+    } catch (_) {}
+}
+
+function generateGrade4Hint(text) {
+    const contextQ = (activeQuestionCtx && activeQuestionCtx.question) ? activeQuestionCtx.question : "";
+    const t = (text + " " + contextQ).toLowerCase();
+
+    if (
+        t.includes("منازل") ||
+        t.includes("قيمة منزلية") ||
+        t.includes("مقارنة") ||
+        t.includes("أكبر") ||
+        t.includes("أصغر") ||
+        t.includes("تقريب") ||
+        t.includes("ترتيب")
+    ) {
+        hintNumber++;
+        return `
+            <div class="hint-title">💡 تلميح الأعداد والقيمة المنزلية (التلميح ${hintNumber})</div>
+            1) عدّ منازل كل عدد أولًا (آحاد، عشرات، مئات، آحاد الألوف، عشرات الألوف).<br>
+            2) ابدأ المقارنة أو التقريب من <strong>أكبر منزلة على اليسار</strong>.<br><br>
+            <strong>أي منزلة ستنظر إليها أولًا في سؤالك؟</strong>
+        `;
+    }
+
+    if (
+        t.includes("جمع") ||
+        t.includes("طرح") ||
+        t.includes("مجموع") ||
+        t.includes("الفرق") ||
+        t.includes("+") ||
+        t.includes("-")
+    ) {
+        hintNumber++;
+        return `
+            <div class="hint-title">💡 تلميح الجمع والطرح (التلميح ${hintNumber})</div>
+            رتّب الأعداد عموديًا بحيث تكون <strong>الآحاد تحت الآحاد والعشرات تحت العشرات</strong>.<br>
+            ابدأ دائمًا من منزلة <strong>الآحاد (من اليمين)</strong>، ولا تنسَ إعادة التجميع (الحمل أو الاستلاف) عند الحاجة.<br><br>
+            <strong>كم ناتج جمع أو طرح منزلة الآحاد أولًا؟</strong>
+        `;
+    }
+
+    if (
+        t.includes("ضرب") ||
+        t.includes("قسمة") ||
+        t.includes("مضاعف") ||
+        t.includes("عامل") ||
+        t.includes("عوامل") ||
+        t.includes("×") ||
+        t.includes("÷")
+    ) {
+        hintNumber++;
+        return `
+            <div class="hint-title">💡 تلميح الضرب والقسمة (التلميح ${hintNumber})</div>
+            • في <strong>الضرب</strong>: اضرب بالآحاد أولًا ثم بالعشرات (مع وضع صفر العشرات).<br>
+            • في <strong>القسمة</strong>: ابدأ من أكبر منزلة على اليسار واسأل: كم مرة يُقسم هذا العدد؟<br><br>
+            <strong>اكتب لي الخطوة الأولى التي قمت بها لنتأكد منها معًا!</strong>
+        `;
+    }
+
+    if (
+        t.includes("كسر") ||
+        t.includes("كسور") ||
+        t.includes("بسط") ||
+        t.includes("مقام") ||
+        t.includes("عشري") ||
+        t.includes("متكافئ")
+    ) {
+        hintNumber++;
+        return `
+            <div class="hint-title">💡 تلميح الكسور والأعداد العشرية (التلميح ${hintNumber})</div>
+            تذكّر أن <strong>المقام</strong> يمثل عدد الأجزاء المتساوية الكلية، و<strong>البسط</strong> يمثل الأجزاء المظللة أو المختارة.<br>
+            لإيجاد كسر مكافئ، اضرب أو اقسم البسط والمقام في <strong>نفس العدد</strong>.<br><br>
+            <strong>ما البسط والمقام الموجودان في سؤالك؟</strong>
+        `;
+    }
+
+    if (
+        t.includes("محيط") ||
+        t.includes("مساحة") ||
+        t.includes("مربع") ||
+        t.includes("مستطيل") ||
+        t.includes("طول") ||
+        t.includes("عرض")
+    ) {
+        hintNumber++;
+        return `
+            <div class="hint-title">💡 تلميح الهندسة والمحيط والمساحة (التلميح ${hintNumber})</div>
+            فرّق بين المطلوب:<br>
+            • <strong>المحيط</strong>: هو مجموع أطوال أضلاع الشكل من الخارج.<br>
+            • <strong>المساحة</strong>: هي عدد الوحدات المربعة داخل الشكل (الطول × العرض).<br><br>
+            <strong>هل السؤال يطلب المحيط أم المساحة؟</strong>
+        `;
+    }
+
+    if (
+        t.includes("تلميح") ||
+        t.includes("ابدأ") ||
+        t.includes("من أين")
+    ) {
+        hintNumber++;
+        if (hintNumber === 1) {
+            return `
+                <div class="hint-title">💡 التلميح الأول</div>
+                اقرأ السؤال بهدوء وحدد شيئين:<br>
+                1) ما الأعداد المعطاة في السؤال؟<br>
+                2) ما العملية الحسابية المناسبة (جمع، طرح، ضرب، أم قسمة)؟<br><br>
+                <strong>اكتب لي المعطيات والعملية التي اخترتها!</strong>
+            `;
+        }
+        if (hintNumber === 2) {
+            return `
+                <div class="hint-title">💡 التلميح الثاني</div>
+                رائع! الآن اكتب <strong>الخطوة الأولى</strong> فقط من الحل، وتأكد من ترتيب المنازل بشكل صحيح قبل إيجاد الناتج النهائي.
+            `;
+        }
+        return `
+            <div class="hint-title">💡 تلميح إضافي (${hintNumber})</div>
+            قسّم الحل إلى خطوات صغيرة، وتحقق من كل خطوة قبل الانتقال للخطوة التي تليها. أنا معك، جرّب واكتب خطوتك!
+        `;
+    }
+
+    if (
+        t.includes("صحيحة") ||
+        t.includes("خطوتي") ||
+        t.includes("صح")
+    ) {
+        return `
+            <div class="hint-title">🔎 خلينا نتحقق معًا</div>
+            تأكد من 3 أشياء في خطوتك:<br>
+            1) هل اخترت العملية الصحيحة؟<br>
+            2) هل بدأت من المنزلة الصحيحة؟<br>
+            3) هل راجعت الحساب بهدوء؟<br><br>
+            <strong>اكتب لي الخطوة بالأرقام وسأساعدك تكتشف إذا كانت دقيقة!</strong>
+        `;
+    }
+
+    if (
+        t.includes("فكرة") ||
+        t.includes("اشرح") ||
+        t.includes("شرح")
+    ) {
+        return `
+            <div class="hint-title">📚 فكرة السؤال ببساطة</div>
+            أي مسألة في رياضيات الصف الرابع نحلّها بـ 3 خطوات:<br>
+            <strong>أولًا:</strong> نفهم المعطيات والمطلوب.<br>
+            <strong>ثانيًا:</strong> نختار القاعدة أو العملية المناسبة.<br>
+            <strong>ثالثًا:</strong> ننفذ الحساب خطوة بخطوة.<br><br>
+            <strong>ما المطلوب إيجاده في سؤالك؟</strong>
+        `;
+    }
+
+    return `
+        <div class="hint-title">🧠 ممتاز إنك بتفكّر!</div>
+        عشان أساعدك بدون ما أعطيك الجواب جاهز، اكتب لي:<br>
+        <strong>ما المعطيات في سؤالك؟ وما أول خطوة فكّرت تعملها؟</strong>
+    `;
+}
+
+function addMessage(text, type) {
+    const messages = document.getElementById("messages");
+    const wrapper = document.createElement("div");
+    wrapper.className = "message " + type;
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.innerHTML = text;
+    wrapper.appendChild(bubble);
+    messages.appendChild(wrapper);
+    messages.scrollTop = messages.scrollHeight;
+}
+
+function processQuestion(text) {
+    const prevHints = hintNumber;
+    const reply = generateGrade4Hint(text);
+    const usedHint = hintNumber > prevHints;
+    addMessage(reply, "ai");
+    logStudentAiInteraction(text, reply, usedHint);
+}
+
+function sendMessage() {
+    const input = document.getElementById("userInput");
+    const text = input.value.trim();
+    if (!text) return;
+    addMessage(text, "user");
+    input.value = "";
+    setTimeout(() => {
+        processQuestion(text);
+    }, 300);
+}
+
+function quickAsk(text) {
+    addMessage(text, "user");
+    setTimeout(() => {
+        processQuestion(text);
+    }, 250);
+}
+
+function handleEnter(event) {
+    if (event.key === "Enter") {
+        sendMessage();
+    }
+}
+
+function goBack() {
+    if (window.history.length > 1) {
+        window.history.back();
+    } else {
+        window.location.href = "student.html";
+    }
+}
+
+loadContextData();
+</script>
+</body>
+</html>
